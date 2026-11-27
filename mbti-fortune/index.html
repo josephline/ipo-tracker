@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MBTI 운세 궁합</title>
+<meta name="description" content="내 MBTI로 보는 오늘의 운세와 16유형 궁합, 간단 유형 테스트">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#f7e27a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, playful but tidy
+   IDEA a Korean 부적 (talisman slip): yellow paper, vermilion brush ink, a square seal stamp
+   PICTURE the day's talisman card with the type as a red seal, the total score and brush bars per luck
+   COLOUR talisman yellow ground, ink black, vermilion red lead, pine green support
+   TYPE Black Han Sans display + Noto Sans KR text
+   LAYOUT laptop: card left 58%, picker/details right; phone: title, card, picker stacked */
+:root{color-scheme:light dark;--bg:light-dark(#f7e27a,#1a150e);--paper:light-dark(#fff4c2,#2a2216);--ink:light-dark(#1d1710,#f6ebc8);--soft:light-dark(#5b4c30,#c9b98f);--red:light-dark(#d42a18,#ff5b43);--pine:light-dark(#1d5c50,#5cc4ad);--line:light-dark(#1d171033,#f6ebc833);--chip:light-dark(#fffaf0,#33291b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:10px}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+a{color:var(--pine);font-weight:700}
+h1{font:400 clamp(32px,5vw,48px)/1.05 "Black Han Sans",sans-serif;letter-spacing:-.01em;margin:0}
+h1 b{color:var(--red);font-weight:400}
+h2{font:400 26px/1.15 "Black Han Sans",sans-serif;margin:0 0 12px}
+h3{font-size:17px;margin:0 0 4px}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav a{padding:9px 16px;border-radius:999px;border:1.5px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:700;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav a:hover{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+main{padding-block:16px 56px}
+section[hidden]{display:none}
+.split{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:880px){.split{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}.sticky{position:sticky;top:16px}}
+.panel{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:18px}
+.muted{color:var(--soft);font-size:14px}
+/* talisman */
+.slip{position:relative;background:var(--paper);border:3px solid var(--red);outline:1.5px solid var(--red);outline-offset:-10px;border-radius:6px;padding:28px 26px 24px;box-shadow:6px 6px 0 color-mix(in srgb,var(--ink) 18%,transparent)}
+.slip-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.date{font-weight:700;color:var(--soft);font-size:15px}
+.seal{flex:none;width:96px;height:96px;border:4px solid var(--red);border-radius:8px;color:var(--red);display:grid;place-items:center;font:400 27px/1 "Black Han Sans",sans-serif;transform:rotate(-6deg);background:color-mix(in srgb,var(--red) 8%,transparent);position:relative}
+.seal::after{content:"";position:absolute;inset:5px;border:1.5px solid var(--red);border-radius:4px}
+.seal.sm{width:64px;height:64px;font-size:19px;border-width:3px}
+.big{font:400 clamp(64px,11vw,104px)/.95 "Black Han Sans",sans-serif;color:var(--red);margin:10px 0 2px;font-variant-numeric:tabular-nums}
+.big small{font-size:.32em;color:var(--ink);margin-left:4px}
+.verdict{font:400 24px/1.25 "Black Han Sans",sans-serif;margin:0 0 6px}
+.lines{margin:18px 0 6px;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:5.6em minmax(0,1fr) 2.6em;gap:10px;align-items:center;font-weight:700}
+.bar{height:16px;border-radius:3px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);border-radius:3px 12px 12px 3px;transition:width .6s ease}
+.bar.g i{background:var(--pine)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.lucky{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px;margin-top:18px;padding-top:16px;border-top:1.5px dashed var(--red)}
+.lucky div{font-size:13px;color:var(--soft)}
+.lucky b{display:flex;align-items:center;gap:6px;font-size:16px;color:var(--ink)}
+.dot{width:14px;height:14px;border-radius:50%;border:1px solid var(--line);display:inline-block}
+.quote{margin:16px 0 0;font-weight:500}
+/* picker */
+.types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.types button{font:400 17px "Black Han Sans",sans-serif;min-height:48px;border-radius:8px;border:1.5px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+.types button:hover{border-color:var(--red)}
+.types button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+input,select{font:16px "Noto Sans KR",sans-serif;width:100%;min-height:46px;padding:8px 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--chip);color:var(--ink)}
+input:focus,select:focus,button:focus-visible,nav a:focus-visible{outline:3px solid var(--pine);outline-offset:2px}
+.btn{font:700 15px "Noto Sans KR",sans-serif;min-height:46px;padding:0 18px;border-radius:999px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
+.detail{display:grid;gap:14px;margin-top:20px}
+.detail p{margin:0}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--pine) 16%,transparent);color:var(--pine);margin:2px 4px 2px 0}
+.tag.r{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+/* match */
+.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:end}
+.swap{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font-size:20px;cursor:pointer}
+.seals{display:flex;justify-content:center;align-items:center;gap:0;margin:8px 0 4px}
+.seals .seal:last-child{transform:rotate(7deg);margin-left:-14px;border-color:var(--pine);color:var(--pine);background:color-mix(in srgb,var(--pine) 8%,transparent)}
+.seals .seal:last-child::after{border-color:var(--pine)}
+.center{text-align:center}
+.dims{display:grid;gap:12px;margin-top:6px}
+.dim{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:12px;align-items:start;padding-top:12px;border-top:1px solid var(--line)}
+.dim strong{font:400 22px "Black Han Sans",sans-serif;color:var(--red)}
+.dim.same strong{color:var(--pine)}
+.dim p{margin:0;font-size:15px}
+.grid16{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.tcard{background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:16px}
+.tcard summary{display:flex;gap:14px;align-items:center;cursor:pointer;list-style:none}
+.tcard summary::-webkit-details-marker{display:none}
+.tcard p{font-size:15px;margin:10px 0 0}
+.tcard .nick{font-weight:700}
+/* test */
+.q{font:400 clamp(22px,3.4vw,30px)/1.3 "Black Han Sans",sans-serif;margin:8px 0 18px}
+.opts{display:grid;gap:10px}
+.opts button{text-align:left;font:500 16px/1.5 "Noto Sans KR",sans-serif;padding:16px 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;min-height:56px}
+.opts button:hover{border-color:var(--red);background:color-mix(in srgb,var(--red) 6%,var(--chip))}
+.prog{height:8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--red);transition:width .3s}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;font-size:15px;z-index:9}
+footer{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px));font-size:13px;color:var(--soft)}
+@media(max-width:600px){.slip{padding:22px 18px 20px}.seal{width:78px;height:78px;font-size:22px}.row{grid-template-columns:5em minmax(0,1fr) 2.4em;font-size:15px}nav a{padding:8px 12px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){.bar i,.prog i{transition:none}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="top">
+    <h1>MBTI <b>운세</b> · 궁합</h1>
+    <nav id="nav">
+      <a href="#fortune">오늘의 운세</a>
+      <a href="#match">궁합</a>
+      <a href="#types">16유형</a>
+      <a href="#test">유형 테스트</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 오늘의 운세 -->
+  <section id="v-fortune">
+    <div class="split">
+      <div>
+        <div class="slip" id="slip"></div>
+        <div class="detail" id="fdetail"></div>
+      </div>
+      <div class="sticky panel">
+        <h2>내 유형 고르기</h2>
+        <div class="types" id="fpick"></div>
+        <label for="fname">이름 또는 닉네임 (선택)</label>
+        <input id="fname" maxlength="12" placeholder="같은 유형이라도 이름별로 운세가 달라져요">
+        <label for="fdate">날짜</label>
+        <input id="fdate" type="date">
+        <div class="actions">
+          <button class="btn" id="fshare">결과 공유</button>
+          <button class="btn ghost" id="ftoday">오늘로</button>
+        </div>
+        <p class="muted">유형을 모르면 <a href="#test">12문항 테스트</a>로 찾아보세요. 고른 유형은 이 기기에 기억돼요.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 궁합 -->
+  <section id="v-match" hidden>
+    <div class="split">
+      <div class="slip" id="mslip"></div>
+      <div class="sticky panel">
+        <h2>두 사람 고르기</h2>
+        <div class="pair">
+          <div><label for="ma">나</label><select id="ma"></select></div>
+          <button class="swap" id="mswap" aria-label="서로 바꾸기">⇄</button>
+          <div><label for="mb">상대</label><select id="mb"></select></div>
+        </div>
+        <div class="actions"><button class="btn" id="mshare">궁합 공유</button></div>
+        <div id="mbest" style="margin-top:18px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16유형 -->
+  <section id="v-types" hidden>
+    <h2>16가지 유형 한눈에</h2>
+    <p class="muted" style="margin-top:-6px">카드를 누르면 강점, 연애·일 스타일, 잘 맞는 유형이 펼쳐져요.</p>
+    <div class="grid16" id="tgrid"></div>
+  </section>
+
+  <!-- 테스트 -->
+  <section id="v-test" hidden>
+    <div class="panel" style="max-width:720px;margin:0 auto" id="tbox"></div>
+  </section>
+</main>
+
+<footer class="wrap">MBTI 운세와 궁합은 재미로 보는 콘텐츠예요. 같은 날·같은 유형·같은 이름이면 같은 결과가 나옵니다.</footer>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const T={
+INTJ:['설계하는 전략가','큰 그림을 그리고 혼자서도 끝까지 밀어붙이는 계획가. 효율을 사랑하고 근거 없는 말엔 쉽게 끄덕이지 않아요.',['장기 계획','독립성','냉철한 판단'],['완벽주의','감정 표현이 서툶'],'마음을 열기까지 오래 걸리지만 한번 정하면 깊고 꾸준해요.','목표와 권한이 분명할 때 실력이 폭발해요.','혼자만의 정리 시간'],
+INTP:['호기심 많은 분석가','"왜?"를 끝까지 파고드는 생각의 탐험가. 엉뚱한 아이디어 속에 날카로운 논리가 숨어 있어요.',['논리력','창의적 문제 해결','열린 사고'],['미루기','현실 감각 부족'],'대화가 통하는 사람에게 약하고, 관심은 질문으로 표현해요.','자유롭게 탐구할 여지가 있을 때 몰입해요.','새로운 주제 하나 깊게 파기'],
+ENTJ:['판을 짜는 리더','목표가 보이면 사람과 자원을 모아 길을 만드는 추진가. 결단이 빠르고 도전을 즐겨요.',['리더십','결단력','실행력'],['조급함','직설적인 말투'],'함께 성장할 파트너를 원하고 미래 계획을 같이 그려요.','책임과 성과가 큰 자리에서 빛나요.','짧고 강한 운동'],
+ENTP:['아이디어 발명가','토론과 새로운 시도를 즐기는 재치꾼. 틀을 깨는 질문으로 분위기를 바꿔요.',['순발력','아이디어','말재주'],['쉽게 싫증','마무리 약함'],'티키타카가 되는 사람에게 끌리고 연애도 모험처럼 즐겨요.','변화가 많은 프로젝트에서 에너지가 솟아요.','즉흥 여행이나 새로운 장소'],
+INFJ:['조용한 통찰가','사람의 속마음을 잘 읽고 의미 있는 일을 좇는 이상가. 겉은 차분해도 속은 뜨거워요.',['통찰력','배려','신념'],['혼자 끙끙 앓기','기준이 높음'],'깊은 정서적 교감을 원하고 한 사람에게 진심을 다해요.','가치에 공감하는 일에서 지치지 않아요.','일기 쓰기와 산책'],
+INFP:['낭만적인 이상주의자','자기만의 세계와 가치가 뚜렷한 감성가. 다정하지만 아닌 건 끝까지 아니에요.',['공감력','상상력','진정성'],['상처를 오래 품음','현실 회피'],'운명 같은 사랑을 꿈꾸고 작은 진심에 크게 감동해요.','의미를 느끼는 일이면 누구보다 몰입해요.','좋아하는 음악과 혼자만의 시간'],
+ENFJ:['다정한 리더','사람을 북돋우고 모두를 한 방향으로 이끄는 응원단장. 분위기를 살피는 능력이 탁월해요.',['소통력','공감 리더십','책임감'],['남 눈치','자기 희생'],'상대를 성장시키고 싶어 하고 표현이 따뜻해요.','사람을 돕고 이끄는 역할이 잘 맞아요.','친한 사람과 깊은 수다'],
+ENFP:['열정 가득 탐험가','호기심과 에너지로 주변을 밝히는 자유로운 영혼. 가능성을 보는 눈이 남달라요.',['열정','친화력','아이디어'],['산만함','감정 기복'],'설렘에 진심이고 표현이 크고 솔직해요.','새롭고 사람 만나는 일에서 반짝여요.','새로운 사람과의 만남'],
+ISTJ:['믿음직한 원칙주의자','약속과 규칙을 지키며 맡은 일을 끝까지 해내는 사람. 조용하지만 든든해요.',['성실함','꼼꼼함','책임감'],['융통성 부족','변화에 느림'],'말보다 행동으로 꾸준히 챙기는 타입이에요.','체계와 역할이 분명한 곳에서 신뢰를 쌓아요.','정리정돈과 루틴 회복'],
+ISFJ:['따뜻한 보호자','주변 사람을 세심하게 챙기는 조용한 버팀목. 작은 것도 기억해 두는 섬세함이 있어요.',['배려','성실함','기억력'],['거절을 못함','자기 감정 숨기기'],'헌신적이고 안정적인 관계를 소중히 여겨요.','누군가에게 도움이 되는 일에서 보람을 느껴요.','편한 집에서 푹 쉬기'],
+ESTJ:['추진력 있는 관리자','체계를 세우고 일을 굴러가게 만드는 실무형 리더. 결과로 말해요.',['조직력','결단력','현실 감각'],['고집','감정 배려 부족'],'믿을 수 있는 관계를 원하고 책임감 있게 챙겨요.','목표와 절차가 분명한 일을 빠르게 처리해요.','계획표 다시 짜기'],
+ESFJ:['사교적인 살림꾼','모임의 분위기와 사람들의 기분을 챙기는 다정한 중심. 함께일 때 행복해요.',['친화력','세심함','협동심'],['평가에 민감','갈등 회피'],'표현을 자주 하고 기념일을 잘 챙기는 로맨티스트예요.','팀워크와 사람 중심의 일이 잘 맞아요.','좋아하는 사람들과 맛있는 식사'],
+ISTP:['손재주 좋은 해결사','말보다 손이 먼저 움직이는 실전형. 위기에서 침착하게 답을 찾아요.',['문제 해결','침착함','실용성'],['무심해 보임','장기 계획 귀찮음'],'간섭 없는 편안한 관계를 좋아하고 행동으로 마음을 보여요.','직접 만지고 고치는 일에서 실력이 드러나요.','몸 쓰는 취미'],
+ISFP:['감성 예술가','지금 이 순간의 아름다움을 아는 부드러운 사람. 자기 취향이 확실해요.',['감수성','유연함','따뜻함'],['결정 미루기','갈등에 약함'],'조용히 다가가 오래 곁에 머무는 타입이에요.','자율성과 감각을 살릴 수 있을 때 행복해요.','그림, 사진, 음악 같은 감각 활동'],
+ESTP:['행동파 모험가','일단 해보고 배우는 현장형. 순발력과 배짱으로 분위기를 휘어잡아요.',['순발력','대담함','관찰력'],['충동적','지루함을 못 참음'],'재미와 스릴이 있는 연애를 좋아하고 직진해요.','빠르게 결정하고 움직이는 현장에서 강해요.','활동적인 야외 놀이'],
+ESFP:['분위기 메이커','어디서든 웃음을 만드는 무대 체질. 오늘을 즐길 줄 아는 사람이에요.',['긍정 에너지','사교성','센스'],['계획 부족','충동 소비'],'함께 있으면 즐거운 연애를 하고 애정 표현이 풍부해요.','사람과 만나고 반응이 바로 오는 일이 잘 맞아요.','신나는 음악과 외출']
+};
+const KEYS=Object.keys(T);
+const O=['INFP','ENFP','INFJ','ENFJ','INTJ','ENTJ','INTP','ENTP','ISFP','ESFP','ISTP','ESTP','ISFJ','ESFJ','ISTJ','ESTJ'];
+const M=['4445454411111111','4454544411111111','4544444511111111','5444444451111111','4544444533332222','5444445433333333','4444454433332225','4454544433332222','1115333322223535','1111333322225353','1111333322223535','1111333322225353','1111232235354444','1111232253534444','1111232235354444','1111235253534444'];
+const lvl=(a,b)=>+M[O.indexOf(a)][O.indexOf(b)];
+const LV={5:['천생연분','서로의 빈 곳을 꼭 맞게 채워 주는 조합이에요. 다른 점이 매력으로 느껴지고, 함께 있을수록 성장해요.'],4:['찰떡 케미','가치관과 대화 방식이 잘 통하는 조합이에요. 큰 다툼 없이 편안하게 오래 가기 좋아요.'],3:['무난한 사이','특별히 부딪히지도, 확 끌리지도 않는 조합이에요. 공통 관심사를 만들면 훨씬 가까워져요.'],2:['노력형 궁합','생활 리듬과 판단 기준이 달라 오해가 생기기 쉬워요. 대신 서로에게 배울 점이 많아요.'],1:['도전적인 궁합','세상을 보는 방식부터 달라요. 처음엔 신기하지만 맞춰 가려면 대화와 인내가 꼭 필요해요.']};
+const BASE={5:93,4:84,3:71,2:60,1:47};
+const DIM=[
+['E','I','에너지','둘 다 같은 방식으로 충전해요. 주말 계획을 세우기 쉽고 서로의 피로를 잘 이해해요.','한 명은 밖에서, 한 명은 안에서 충전해요. 혼자만의 시간과 함께하는 시간을 미리 나누면 좋아요.'],
+['S','N','대화','관심 있는 이야기의 결이 비슷해 대화가 술술 이어져요.','한 명은 사실과 경험을, 한 명은 가능성과 상상을 말해요. "예를 들면?"과 "그래서 왜?"를 서로 물어봐 주세요.'],
+['T','F','감정','갈등을 푸는 방식이 같아 오해가 적어요.','한 명은 해결책을, 한 명은 공감을 먼저 원해요. 다툴 땐 "공감 먼저, 해결은 나중"을 기억하세요.'],
+['J','P','생활','약속과 계획을 대하는 태도가 비슷해 생활이 편해요.','계획파와 즉흥파의 만남이에요. 큰 틀만 정하고 세부는 열어 두면 둘 다 즐거워요.']];
+const P={
+'총운':[['막혀 있던 일이 한 번에 풀리는 날이에요. 미뤄 둔 결정을 내려도 좋아요.','작은 행운이 연달아 찾아와요. 평소보다 한 걸음 더 나서 보세요.','주변의 도움이 자연스럽게 모이는 날이에요.'],['큰 변화는 없지만 차분히 쌓아 가기 좋은 날이에요.','오전보다 오후에 기운이 살아나요. 중요한 일은 뒤로 배치하세요.','익숙한 방식이 오늘은 가장 확실한 답이에요.'],['서두르면 실수가 생기기 쉬워요. 확인을 한 번 더 하세요.','기대보다 느리게 흘러가도 괜찮아요. 오늘은 숨 고르기의 날이에요.','작은 일에 예민해지기 쉬우니 일정에 여유를 두세요.']],
+'애정운':[['마음을 표현하면 기대 이상의 반응이 돌아와요.','뜻밖의 연락이 설렘을 가져와요. 답장은 미루지 마세요.','함께 웃을 일이 많은 날이에요. 데이트 약속을 잡아 보세요.'],['잔잔하고 편안한 하루예요. 소소한 안부가 관계를 데워요.','상대의 이야기를 끝까지 들어 주면 점수가 올라가요.','새로운 인연보다 익숙한 사람에게 눈이 가요.'],['말 한마디가 오해로 번질 수 있어요. 농담은 아껴 두세요.','감정이 앞서기 쉬워요. 중요한 대화는 내일로 미루세요.','혼자만의 시간이 오히려 관계에 도움이 되는 날이에요.']],
+'금전운':[['예상치 못한 수입이나 할인 소식이 있어요.','투자나 저축 계획을 점검하기 좋은 날이에요.','작은 선택이 이득으로 돌아와요. 직감을 믿어 보세요.'],['들어오는 만큼 나가는 하루예요. 영수증을 챙기세요.','필요한 물건만 사면 만족도가 높아요.','지갑은 평온해요. 큰 결정보다는 현상 유지가 좋아요.'],['충동구매 주의보! 장바구니에 하루만 담아 두세요.','빌려주는 돈은 돌아오기 늦어요. 오늘은 거절도 용기예요.','작은 지출이 쌓이기 쉬워요. 구독 서비스를 점검해 보세요.']],
+'직장·학업운':[['집중력이 최고조예요. 어려운 과제부터 해치우세요.','당신의 아이디어가 주목받아요. 회의에서 먼저 말해 보세요.','칭찬이나 좋은 평가를 듣게 될 가능성이 높아요.'],['평소 하던 대로만 해도 충분히 괜찮은 날이에요.','동료와 역할을 나누면 일이 훨씬 빨라져요.','정리와 복습에 쓰면 내일이 편해지는 날이에요.'],['일이 몰릴 수 있어요. 우선순위 세 개만 정하세요.','작은 실수가 보이니 제출 전 꼭 검토하세요.','컨디션이 오락가락해요. 짧은 휴식을 자주 넣으세요.']],
+'건강운':[['몸이 가볍고 활력이 넘쳐요. 운동을 시작하기 좋아요.','숙면 덕분에 머리가 맑아요. 물을 자주 마셔 주세요.','기분 좋은 컨디션이 하루 종일 이어져요.'],['무리만 하지 않으면 괜찮아요. 스트레칭을 챙기세요.','눈이 쉽게 피로해지니 화면에서 잠깐씩 떨어지세요.','규칙적인 식사가 컨디션을 지켜 줘요.'],['피로가 쌓여 있어요. 오늘은 일찍 자는 게 최고의 보약이에요.','목과 어깨가 뻐근할 수 있어요. 자세를 자주 바꾸세요.','과식과 야식은 피하는 게 좋아요.']]};
+const CAT=Object.keys(P);
+const COLORS=[['진홍','#d42a18'],['하늘','#5aa9e6'],['연두','#8ccf4d'],['보라','#7d5bd0'],['살구','#f4a27b'],['네이비','#22336b'],['민트','#5fd3b5'],['노랑','#f5cf2e'],['베이지','#d9c3a0'],['핑크','#f07aa8'],['카키','#7b7d3a'],['흰색','#ffffff'],['검정','#1b1b1b'],['주황','#f28a1b']];
+const ITEMS=['텀블러','이어폰','손거울','볼펜','향수','손수건','머리끈','동전','노트','선글라스','립밤','책갈피','우산','열쇠고리','캔디'];
+const DIRS=['동쪽','서쪽','남쪽','북쪽','동남쪽','동북쪽','서남쪽','서북쪽'];
+const TIMES=['아침 7~9시','오전 9~11시','점심 11~13시','오후 13~15시','오후 15~17시','저녁 17~19시','저녁 19~21시','밤 21~23시'];
+const WORDS=['오늘의 작은 용기가 내일의 큰 변화가 돼요.','완벽보다 완성이 먼저예요.','웃는 얼굴에 운이 따라와요.','쉬어 가는 것도 앞으로 가는 방법이에요.','기회는 준비된 사람에게 인사해요.','지나간 일은 흘려보내고 지금에 집중하세요.','오늘 만난 사람이 귀인일 수 있어요.','천천히 가도 멈추지만 않으면 돼요.','좋아하는 것을 하나 더 늘려 보세요.','당신의 직감이 오늘은 정답이에요.','고마운 사람에게 먼저 연락해 보세요.','작은 정리가 큰 행운을 불러요.'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const hash=s=>{let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const rng=seed=>{let a=seed||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const pick=(r,arr)=>arr[Math.floor(r()*arr.length)];
+const store={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,1800)};
+const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const fmtDate=s=>{const d=new Date(s+'T00:00:00');return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`};
+const share=async(text)=>{const url=location.href;try{if(navigator.share){await navigator.share({title:'MBTI 운세 궁합',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(text+'\n'+url);toast('결과와 링크를 복사했어요')}catch(e){toast('복사가 막혀 있어요. 주소창 링크를 공유해 주세요')}};
+const tier=v=>v>=80?0:v>=60?1:2;
+const bests=t=>O.filter(x=>x!==t&&lvl(t,x)===5);
+
+let st={type:store.get('mbti',''),name:store.get('mbti-name',''),date:today()};
+if(!T[st.type])st.type='ENFP';
+
+function fortune(type,name,date){
+  const r=rng(hash(date+'|'+type+'|'+name.trim()));
+  const sc={};let sum=0;
+  for(const c of CAT){const v=Math.round(42+r()*58);sc[c]=v;sum+=v}
+  const total=Math.round(sum/CAT.length*0.6+sc['총운']*0.4);
+  const good=O.filter(x=>lvl(type,x)>=4&&x!==type),bad=O.filter(x=>lvl(type,x)<=2);
+  return{sc,total,
+    lines:Object.fromEntries(CAT.map(c=>[c,pick(r,P[c][tier(sc[c])])])),
+    color:pick(r,COLORS),num:1+Math.floor(r()*45),item:pick(r,ITEMS),dir:pick(r,DIRS),time:pick(r,TIMES),word:pick(r,WORDS),
+    mate:pick(r,good),care:bad.length?pick(r,bad):pick(r,O.filter(x=>x!==type)),weapon:pick(r,T[type][2])};
+}
+const verdict=v=>v>=88?'대길(大吉) · 무엇이든 해볼 만한 날':v>=76?'길(吉) · 흐름이 내 편인 날':v>=62?'평(平) · 차분하게 쌓아 가는 날':'소흉(小凶) · 쉬어 가며 지키는 날';
+
+function renderFortune(){
+  const {type,name,date}=st,f=fortune(type,name,date),t=T[type];
+  $('#fpick').innerHTML=KEYS.map(k=>`<button data-t="${k}" aria-pressed="${k===type}">${k}</button>`).join('');
+  $('#slip').innerHTML=`<div class="slip-head"><div><div class="date">${fmtDate(date)}</div><div class="verdict" style="margin-top:6px">${esc(name.trim()?name.trim()+' 님':t[0])}의 오늘</div><div class="muted">${esc(type)} · ${esc(t[0])}</div></div><div class="seal">${type}</div></div>
+  <div class="big">${f.total}<small>점</small></div><p class="verdict">${verdict(f.total)}</p>
+  <div class="lines">${CAT.map(c=>`<div class="row"><span>${c}</span><div class="bar${c==='건강운'?' g':''}"><i style="width:${f.sc[c]}%"></i></div><span class="num">${f.sc[c]}</span></div>`).join('')}</div>
+  <div class="lucky"><div>행운의 색<b><span class="dot" style="background:${f.color[1]}"></span>${f.color[0]}</b></div><div>행운의 숫자<b>${f.num}</b></div><div>행운의 아이템<b>${f.item}</b></div><div>행운의 방향<b>${f.dir}</b></div><div>좋은 시간<b>${f.time}</b></div></div>
+  <p class="quote">“${f.word}”</p>`;
+  $('#fdetail').innerHTML=`<div class="panel"><h2>오늘의 풀이</h2><div class="detail" style="margin-top:4px">${CAT.map(c=>`<div><h3>${c} <span class="tag ${f.sc[c]>=60?'':'r'}">${f.sc[c]}점</span></h3><p>${f.lines[c]}</p></div>`).join('')}
+  <div><h3>${type}을 위한 한 줄 조언</h3><p>오늘의 무기는 <b>${f.weapon}</b>. 기운이 떨어지면 <b>${t[6]}</b>(으)로 충전하세요. 약점인 ‘${t[3][0]}’만 조심하면 충분해요.</p></div>
+  <div><h3>오늘의 사람</h3><p><span class="tag">잘 맞는 유형 ${f.mate}</span><span class="tag r">말조심할 유형 ${f.care}</span></p><p class="muted" style="margin-top:6px"><a href="#match-${type}-${f.mate}">${type} × ${f.mate} 궁합 자세히 보기</a></p></div></div></div>`;
+  $('#fname').value=name;$('#fdate').value=date;
+}
+$('#fpick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.type=b.dataset.t;store.set('mbti',st.type);renderFortune();syncMatchA()});
+$('#fname').addEventListener('input',e=>{st.name=e.target.value;store.set('mbti-name',st.name);renderFortune();$('#fname').focus()});
+$('#fdate').addEventListener('change',e=>{if(e.target.value){st.date=e.target.value;renderFortune()}});
+$('#ftoday').addEventListener('click',()=>{st.date=today();renderFortune()});
+$('#fshare').addEventListener('click',()=>{const f=fortune(st.type,st.name,st.date);share(`[${st.type} 오늘의 운세] ${f.total}점 · ${verdict(f.total)}\n행운의 색 ${f.color[0]}, 숫자 ${f.num}`)});
+
+/* 궁합 */
+const opts=KEYS.map(k=>`<option value="${k}">${k} · ${T[k][0]}</option>`).join('');
+$('#ma').innerHTML=opts;$('#mb').innerHTML=opts;
+$('#ma').value=st.type;$('#mb').value=bests(st.type)[0]||'INFJ';
+function syncMatchA(){$('#ma').value=st.type;renderMatch()}
+function match(a,b){
+  const l=lvl(a,b),k=[a,b].sort().join(''),jit=hash(k)%7-3;
+  const score=Math.max(30,Math.min(99,BASE[l]+jit));
+  const dims=DIM.map((d,i)=>{const same=a[i]===b[i];return{same,label:d[2],text:same?d[3]:d[4],pair:a[i]+b[i]}});
+  const subs=dims.map((d,i)=>Math.max(25,Math.min(99,score+(d.same?6:-6)+(hash(k+i)%9-4))));
+  return{l,score,dims,subs};
+}
+function renderMatch(){
+  const a=$('#ma').value,b=$('#mb').value,m=match(a,b),ta=T[a],tb=T[b];
+  $('#mslip').innerHTML=`<div class="center"><div class="date">${esc(a)} × ${esc(b)} 궁합</div><div class="seals"><div class="seal">${a}</div><div class="seal">${b}</div></div>
+  <div class="big">${m.score}<small>점</small></div><p class="verdict">${LV[m.l][0]}</p></div>
+  <p>${LV[m.l][1]}</p>
+  <div class="lines">${m.dims.map((d,i)=>`<div class="row"><span>${d.label}</span><div class="bar${d.same?' g':''}"><i style="width:${m.subs[i]}%"></i></div><span class="num">${m.subs[i]}</span></div>`).join('')}</div>
+  <div class="dims">${m.dims.map(d=>`<div class="dim ${d.same?'same':''}"><strong>${d.pair}</strong><div><h3>${d.label} · ${d.same?'닮은꼴':'반대편'}</h3><p>${d.text}</p></div></div>`).join('')}</div>
+  <div class="lucky" style="grid-template-columns:minmax(0,1fr)"><div>연애 스타일<b style="display:block;font-weight:500;font-size:15px">${a}: ${ta[4]}<br>${b}: ${tb[4]}</b></div>
+  <div>둘을 위한 팁<b style="display:block;font-weight:500;font-size:15px">${m.l>=4?`서로의 ‘${ta[2][0]}’와 ‘${tb[2][0]}’를 칭찬해 주세요. 잘 맞는 만큼 당연하게 여기지 않는 게 비결이에요.`:`${a}는 ‘${ta[3][0]}’, ${b}는 ‘${tb[3][0]}’ 경향이 있어요. 서운할 땐 바로 말하고, 함께할 데이트로 ‘${tb[6]}’을 시도해 보세요.`}</b></div></div>`;
+  const bs=bests(a);
+  $('#mbest').innerHTML=`<h3>${a}의 천생연분 유형</h3><p>${bs.length?bs.map(x=>`<a class="tag" href="#match-${a}-${x}">${x}</a>`).join(''):'<span class="muted">없음</span>'}</p><p class="muted">궁합은 널리 알려진 MBTI 궁합표를 바탕으로 점수를 매겨요.</p>`;
+}
+$('#ma').addEventListener('change',renderMatch);$('#mb').addEventListener('change',renderMatch);
+$('#mswap').addEventListener('click',()=>{const a=$('#ma').value;$('#ma').value=$('#mb').value;$('#mb').value=a;renderMatch()});
+$('#mshare').addEventListener('click',()=>{const a=$('#ma').value,b=$('#mb').value,m=match(a,b);share(`[MBTI 궁합] ${a} × ${b} = ${m.score}점 · ${LV[m.l][0]}`)});
+
+/* 16유형 */
+$('#tgrid').innerHTML=KEYS.map(k=>{const t=T[k],g=O.filter(x=>x!==k&&lvl(k,x)>=4).slice(0,4);return `<details class="tcard"><summary><div class="seal sm">${k}</div><div><div class="nick">${t[0]}</div><div class="muted">${t[2].join(' · ')}</div></div></summary>
+<p>${t[1]}</p><p><b>연애</b> ${t[4]}</p><p><b>일</b> ${t[5]}</p><p>${t[2].map(s=>`<span class="tag">${s}</span>`).join('')}${t[3].map(s=>`<span class="tag r">${s}</span>`).join('')}</p>
+<p class="muted">잘 맞는 유형 ${g.map(x=>`<a href="#match-${k}-${x}">${x}</a>`).join(', ')}</p><p><a href="#fortune" data-set="${k}">${k} 오늘의 운세 보기</a></p></details>`}).join('');
+$('#tgrid').addEventListener('click',e=>{const a=e.target.closest('[data-set]');if(a){st.type=a.dataset.set;store.set('mbti',st.type);renderFortune();syncMatchA()}});
+
+/* 테스트 */
+const Q=[
+[0,'주말에 쉬는 방법은?','친구들을 만나 밖에서 논다','집에서 혼자 충전한다'],
+[0,'처음 간 모임에서 나는','먼저 말을 걸고 금방 친해진다','분위기를 살피다 천천히 다가간다'],
+[0,'생각을 정리할 때','말로 꺼내야 정리된다','머릿속에서 정리한 뒤 말한다'],
+[1,'새 기계를 샀다면','설명서를 차근차근 따라 한다','일단 이것저것 눌러 본다'],
+[1,'더 끌리는 대화 주제는','실제 있었던 일과 경험담','만약에 이야기와 미래 상상'],
+[1,'일을 맡았을 때 먼저 보는 것은','구체적인 방법과 순서','전체 그림과 의미'],
+[2,'친구가 고민을 털어놓으면','해결 방법부터 같이 찾는다','속상한 마음부터 들어 준다'],
+[2,'결정을 내릴 때 더 중요한 것은','논리와 공정함','사람들의 마음과 관계'],
+[2,'칭찬으로 더 기쁜 말은','“진짜 똑똑하다”','“너 정말 따뜻하다”'],
+[3,'여행을 떠나기 전 나는','일정표를 시간 단위로 짠다','숙소만 잡고 나머지는 현지에서'],
+[3,'과제나 업무는 보통','미리미리 끝내 둔다','마감이 다가와야 집중된다'],
+[3,'내 방이나 책상은','정해진 자리에 정리돼 있다','어디 있는지 나만 안다']];
+let ans=[];
+function renderTest(){
+  const box=$('#tbox'),i=ans.length;
+  if(i<Q.length){const q=Q[i];box.innerHTML=`<div class="muted">${i+1} / ${Q.length}</div><div class="prog"><i style="width:${i/Q.length*100}%"></i></div><p class="q">${q[1]}</p><div class="opts"><button data-v="0">${q[2]}</button><button data-v="1">${q[3]}</button></div>${i?'<div class="actions"><button class="btn ghost" id="tback">이전 문항</button></div>':''}`;return}
+  const L=['EI','SN','TF','JP'];let type='';const pct=[];
+  for(let d=0;d<4;d++){const v=ans.filter((a,j)=>Q[j][0]===d);const second=v.filter(x=>x===1).length;type+=L[d][second>=2?1:0];pct.push(Math.round((v.length-second)/v.length*100))}
+  const t=T[type];
+  box.innerHTML=`<div class="center"><div class="date">나의 유형은</div><div class="seals"><div class="seal">${type}</div></div><p class="verdict" style="margin-top:10px">${t[0]}</p></div><p>${t[1]}</p>
+  <div class="lines">${L.map((p,d)=>`<div class="row"><span>${p[0]} ${pct[d]}%</span><div class="bar"><i style="width:${pct[d]}%"></i></div><span class="num">${p[1]}</span></div>`).join('')}</div>
+  <div class="actions"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#fortune" data-set="${type}">이 유형으로 운세 보기</a><button class="btn ghost" id="tagain">다시 하기</button></div><p class="muted">12문항 간이 테스트라 공식 검사와 다를 수 있어요.</p>`;
+}
+$('#tbox').addEventListener('click',e=>{const b=e.target.closest('button,[data-set]');if(!b)return;
+  if(b.dataset.set){st.type=b.dataset.set;store.set('mbti',st.type);renderFortune();syncMatchA();return}
+  if(b.id==='tback'){ans.pop()}else if(b.id==='tagain'){ans=[]}else if(b.dataset.v){ans.push(+b.dataset.v)}renderTest()});
+
+/* 라우팅 */
+function route(){
+  const h=(location.hash||'#fortune').slice(1),[v,a,b]=h.split('-');
+  const view=['fortune','match','types','test'].includes(v)?v:'fortune';
+  if(view==='match'&&T[a]&&T[b]){$('#ma').value=a;$('#mb').value=b;renderMatch()}
+  for(const s of ['fortune','match','types','test'])$('#v-'+s).hidden=s!==view;
+  document.querySelectorAll('#nav a').forEach(x=>x.setAttribute('aria-current',x.getAttribute('href')==='#'+view?'page':'false'));
+  if(view==='test')renderTest();
+  window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+renderFortune();renderMatch();route();
+try{if('serviceWorker' in navigator&&/^https:|localhost/.test(location.href)&&!location.hostname.endsWith('claude.ai')&&!/claudeusercontent/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>

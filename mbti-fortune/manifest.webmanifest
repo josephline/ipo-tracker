@@ -1,0 +1,14 @@
+{
+  "name": "MBTI 운세 · 궁합",
+  "short_name": "MBTI운세",
+  "description": "내 MBTI로 보는 오늘의 운세와 16유형 궁합",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7e27a",
+  "theme_color": "#f7e27a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
