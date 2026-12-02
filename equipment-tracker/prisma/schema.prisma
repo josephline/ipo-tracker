@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// 문자열 상수는 lib/constants.ts 참고 (PostgreSQL 전환 시 enum으로 교체 가능)
+
+model Unit {
+  id        Int         @id @default(autoincrement())
+  name      String
+  parentId  Int?
+  parent    Unit?       @relation("UnitTree", fields: [parentId], references: [id])
+  children  Unit[]      @relation("UnitTree")
+  users     User[]
+  equipment Equipment[]
+}
+
+model User {
+  id       Int     @id @default(autoincrement())
+  loginId  String  @unique
+  name     String
+  rank     String
+  role     String  // ADMIN | MAINT | COMMANDER | USER
+  pwHash   String
+  active   Boolean @default(true)
+  unitId   Int
+  unit     Unit    @relation(fields: [unitId], references: [id])
+
+  inspections Inspection[]
+  reported    Fault[]          @relation("Reporter")
+  assigned    Fault[]          @relation("Assignee")
+  logs        MaintenanceLog[]
+  audits      AuditLog[]
+}
+
+model Equipment {
+  id                  Int       @id @default(autoincrement())
+  assetNo             String    @unique
+  name                String
+  category            String    // VEHICLE | COMM | CLOTHING | OTHER
+  status              String    @default("NORMAL") // NORMAL | DUE | BROKEN | REPAIRING
+  photoPath           String?
+  inspectIntervalDays Int       @default(30)
+  lastInspectedAt     DateTime?
+  nextDueAt           DateTime
+  createdAt           DateTime  @default(now())
+  unitId              Int
+  unit                Unit      @relation(fields: [unitId], references: [id])
+
+  inspections Inspection[]
+  faults      Fault[]
+}
+
+model ChecklistTemplate {
+  id       Int             @id @default(autoincrement())
+  category String          @unique
+  name     String
+  items    ChecklistItem[]
+}
+
+model ChecklistItem {
+  id         Int               @id @default(autoincrement())
+  label      String
+  order      Int
+  templateId Int
+  template   ChecklistTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  answers    InspectionAnswer[]
+}
+
+model Inspection {
+  id          Int      @id @default(autoincrement())
+  performedAt DateTime @default(now())
+  result      String   // PASS | FAIL
+  note        String?
+  equipmentId Int
+  inspectorId Int
+  equipment   Equipment @relation(fields: [equipmentId], references: [id])
+  inspector   User      @relation(fields: [inspectorId], references: [id])
+  answers     InspectionAnswer[]
+}
+
+model InspectionAnswer {
+  id           Int           @id @default(autoincrement())
+  ok           Boolean
+  note         String?
+  photoPath    String?
+  inspectionId Int
+  itemId       Int
+  inspection   Inspection    @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  item         ChecklistItem @relation(fields: [itemId], references: [id])
+}
+
+model Fault {
+  id          Int       @id @default(autoincrement())
+  title       String
+  description String?
+  photoPath   String?
+  status      String    @default("RECEIVED") // RECEIVED | ASSIGNED | REPAIRING | DONE
+  createdAt   DateTime  @default(now())
+  closedAt    DateTime?
+  equipmentId Int
+  reporterId  Int
+  assigneeId  Int?
+  equipment   Equipment @relation(fields: [equipmentId], references: [id])
+  reporter    User      @relation("Reporter", fields: [reporterId], references: [id])
+  assignee    User?     @relation("Assignee", fields: [assigneeId], references: [id])
+  logs        MaintenanceLog[]
+}
+
+model MaintenanceLog {
+  id        Int      @id @default(autoincrement())
+  content   String
+  createdAt DateTime @default(now())
+  faultId   Int
+  authorId  Int
+  fault     Fault    @relation(fields: [faultId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id])
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  action    String
+  entity    String
+  entityId  Int?
+  before    String?
+  after     String?
+  createdAt DateTime @default(now())
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id])
+}

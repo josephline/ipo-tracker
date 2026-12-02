@@ -1,0 +1,8 @@
+@import "@fontsource-variable/noto-sans-kr";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-surface text-ink font-sans antialiased;
+}
