@@ -9,10 +9,10 @@ export function computeNextDue(performedAt: Date, intervalDays: number): Date {
 }
 
 /** 기준일(자정)로 환산한 남은 일수. 양수=남음, 0=오늘, 음수=초과 */
+const KST = 9 * 60 * 60 * 1000;
+const kstDay = (d: Date) => Math.floor((d.getTime() + KST) / DAY);
 export function daysUntil(due: Date, now: Date): number {
-  const d = Date.UTC(due.getFullYear(), due.getMonth(), due.getDate());
-  const n = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((d - n) / DAY);
+  return kstDay(due) - kstDay(now);
 }
 
 export type DueLabel = { text: string; tone: "bad" | "warn" | "ok" };
