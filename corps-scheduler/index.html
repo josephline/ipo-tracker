@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>군단 훈련·일정 통합 관리 (프로토타입)</title>
+<style>
+:root{--navy:#1d3557;--navy2:#2b4a78;--gray:#eef1f5;--line:#cfd6e0;--text:#1b2430;--mute:#5b6676;--warn:#c0392b;--ok:#2e7d4f}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:16px;color:var(--text);background:var(--gray)}
+header{background:var(--navy);color:#fff;padding:10px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+header h1{font-size:20px;margin:0}
+.tag{background:#e0b341;color:#222;font-size:12px;padding:2px 8px;border-radius:10px;font-weight:700}
+.sp{flex:1}
+header label{font-size:13px;display:flex;align-items:center;gap:6px}
+select,input,textarea,button{font:inherit}
+select,input[type=text],input[type=number],input[type=datetime-local],textarea{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--text)}
+.badges{display:flex;gap:8px}
+.badge{padding:3px 10px;border-radius:12px;font-size:13px;font-weight:700;background:#fff;color:var(--navy);cursor:pointer;border:0}
+.badge.w{background:#f6d58e}.badge.r{background:#f5b7b1;color:#7b241c}.badge.b{background:#bcd4f5}
+.badge.zero{opacity:.55}
+nav{background:#fff;border-bottom:1px solid var(--line);display:flex;gap:4px;padding:0 16px;overflow-x:auto}
+nav button{border:0;background:none;padding:12px 16px;font-weight:700;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+nav button.on{color:var(--navy);border-color:var(--navy)}
+main{padding:16px 20px;max-width:1400px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:17px;margin:0 0 10px;color:var(--navy)}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat .n{font-size:32px;font-weight:800;color:var(--navy)}
+.stat .l{color:var(--mute);font-size:14px}
+.stat.warn .n{color:var(--warn)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.bar .nm{width:110px}.bar .tr{flex:1;background:#e4e9f0;border-radius:4px;height:18px}
+.bar .fl{background:var(--navy2);height:100%;border-radius:4px}.bar .v{width:28px;text-align:right;font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.btn{background:var(--navy);color:#fff;border:0;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:700}
+.btn.sec{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+.btn.red{background:var(--warn)}.btn.grn{background:var(--ok)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.sm{padding:4px 10px;font-size:13px}
+.seg button{border:1px solid var(--navy);background:#fff;color:var(--navy);padding:6px 12px;cursor:pointer;font-weight:700}
+.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
+.seg button.on{background:var(--navy);color:#fff}
+.title{font-size:20px;font-weight:800;min-width:150px;text-align:center}
+.month{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.dh{background:#dfe5ee;text-align:center;padding:6px;font-weight:700;font-size:14px}
+.day{background:#fff;min-height:112px;padding:4px;cursor:pointer;overflow:hidden}
+.day.out{background:#f6f7f9;color:#9aa3b0}
+.day.today .dn{background:var(--navy);color:#fff;border-radius:10px;padding:0 7px}
+.dn{font-size:13px;font-weight:700;display:inline-block;margin-bottom:2px}
+.chip{font-size:12px;line-height:1.3;border-left:4px solid;background:#f0f4fa;margin:2px 0;padding:2px 4px;border-radius:3px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip:hover{background:#dde7f6}
+.chip.s-계획,.chip.s-승인대기{background:repeating-linear-gradient(45deg,#f8f4e4,#f8f4e4 6px,#fff 6px,#fff 12px)}
+.chip.s-반려{opacity:.5;text-decoration:line-through}.chip.s-완료{opacity:.65}
+.more{font-size:12px;color:var(--mute);padding-left:4px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.wcol{background:#fff;border:1px solid var(--line);border-radius:8px;min-height:260px;padding:6px}
+.wcol .hd{font-weight:700;margin-bottom:6px;border-bottom:1px solid var(--line);padding-bottom:4px;cursor:pointer}
+.wcol.today .hd{color:var(--navy);background:#e5edf9}
+@media(max-width:900px){.week{grid-template-columns:1fr}.day{min-height:80px}}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+th{background:#dfe5ee;color:var(--navy)}
+tr.clk{cursor:pointer}tr.clk:hover{background:#f0f4fa}
+.st{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:10px;background:#e4e9f0}
+.st.승인{background:#cfeedd;color:#1c5c37}.st.승인대기{background:#f6e3b0;color:#7a5a00}.st.반려{background:#f5c6c0;color:#7b241c}.st.완료{background:#d6dbe3;color:#444}.st.계획{background:#dbe6f7;color:#1d3557}
+.empty{text-align:center;color:var(--mute);padding:30px}
+.warnbox{background:#fdecea;border:1px solid #f5b7b1;color:#7b241c;border-radius:6px;padding:8px 10px;margin:8px 0;font-size:14px}
+dialog{border:0;border-radius:12px;padding:0;width:min(640px,94vw);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,20,40,.5)}
+.dlg{padding:18px 20px;max-height:86vh;overflow:auto}
+.dlg h3{margin:0 0 12px;color:var(--navy)}
+.row{display:grid;grid-template-columns:100px 1fr;gap:8px;margin:8px 0;align-items:start}
+.row>label{font-weight:700;font-size:14px;padding-top:6px}
+.row input[type=text],.row input[type=number],.row input[type=datetime-local],.row select,.row textarea{width:100%}
+.chk{display:flex;flex-wrap:wrap;gap:4px 14px}.chk label{font-size:14px;font-weight:400;padding:0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}
+.hist{font-size:13px;color:var(--mute);margin:0;padding-left:18px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
+#toast.on{opacity:1}
+#printArea{display:none}
+@media print{
+ @page{size:A4 landscape;margin:12mm}
+ body>*:not(#printArea){display:none!important}
+ #printArea{display:block}
+ #printArea h2{margin:0 0 6px}
+ #printArea table{font-size:11px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>군단 훈련·일정 통합 관리</h1><span class="tag">프로토타입 · 가상 데이터</span>
+  <div class="sp"></div>
+  <div class="badges" id="badges"></div>
+  <label>역할
+    <select id="role" onchange="setRole()">
+      <option value="staff">군단 참모</option><option value="unit">예하 부대 담당자</option><option value="cmdr">지휘관</option>
+    </select>
+  </label>
+  <label id="unitWrap" style="display:none">부대 <select id="unitSel" onchange="UI.unit=this.value;render()"></select></label>
+</header>
+<nav id="tabs"></nav>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+<div id="toast"></div>
+<div id="printArea"></div>
+
+<script>
+/* ===== 상수 · 상태 ===== */
+const TYPES={훈련:'#2f6f4f',작전지원:'#9a3b3b',행사:'#6a4c93',정비:'#a07818',교육:'#1f6a9a'};
+const DOW=['일','월','화','수','목','금','토'];
+const KEY='corps-scheduler-proto-v1';
+let S=load();
+let UI={tab:'dash',view:'month',cur:new Date(),fu:'',ft:'',fs:'',role:'staff',unit:''};
+
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.events)return s}catch(e){}return{units:[],resources:[],events:[]}}
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+
+/* ===== 유틸 ===== */
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const dt=d=>`${ds(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=s=>new Date(s);
+const md=s=>{const d=P(s);return `${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})`};
+const hm=s=>s.slice(11,16);
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const monday=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+function range(e){return ds(P(e.start))===ds(P(e.end))?`${md(e.start)} ${hm(e.start)}~${hm(e.end)}`:`${md(e.start)} ${hm(e.start)} ~ ${md(e.end)} ${hm(e.end)}`}
+const resName=id=>(S.resources.find(r=>r.id===id)||{name:'(삭제된 자원)'}).name;
+const placeStr=e=>e.res.map(resName).join(', ')||'-';
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2400)}
+const ROLE={staff:'군단 참모',unit:'부대 담당자',cmdr:'지휘관'};
+const who=()=>UI.role==='unit'?`${UI.unit} 담당자`:ROLE[UI.role];
+
+/* ===== 충돌 감지 핵심 로직 =====
+   시간 겹침 규칙: a.start < b.end && b.start < a.end  (엄격한 부등호)
+   → 한 일정의 종료 시각과 다른 일정의 시작 시각이 정확히 같으면(경계 접촉) 충돌이 아니다.
+   → 문자열이 'YYYY-MM-DDTHH:mm' 고정 형식이라 사전식 비교가 곧 시간 비교이다.
+   충돌 조건: 시간이 겹치고 (같은 자원을 공유 OR 같은 주관 부대). '반려' 일정은 제외한다. */
+function timeOverlap(a,b){return a.start<b.end&&b.start<a.end}
+function conflictBetween(a,b){
+  if(a.id===b.id||a.status==='반려'||b.status==='반려'||!timeOverlap(a,b))return null;
+  const shared=a.res.filter(r=>b.res.includes(r));
+  const sameUnit=a.unit===b.unit;
+  return(shared.length||sameUnit)?{a,b,shared,sameUnit}:null;
+}
+function allConflicts(list=S.events){
+  const out=[];
+  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const c=conflictBetween(list[i],list[j]);if(c)out.push(c)}
+  return out;
+}
+function conflictMap(){const m={};allConflicts().forEach(c=>{m[c.a.id]=(m[c.a.id]||0)+1;m[c.b.id]=(m[c.b.id]||0)+1});return m}
+function conflictText(c){const p=[];if(c.shared.length)p.push('자원 중복: '+c.shared.map(resName).join(', '));if(c.sameUnit)p.push('같은 부대 일정 겹침');return p.join(' / ')}
+
+/* ===== 권한 ===== */
+const canCreate=()=>UI.role!=='cmdr';
+function canEdit(e){
+  if(UI.role==='staff')return true;
+  if(UI.role==='unit')return e.unit===UI.unit&&['계획','반려'].includes(e.status);
+  return false;
+}
+const canSubmit=e=>UI.role!=='cmdr'&&['계획','반려'].includes(e.status)&&(UI.role==='staff'||e.unit===UI.unit);
+const canApprove=e=>UI.role==='staff'&&e.status==='승인대기';
+const canFinish=e=>e.status==='승인'&&(UI.role==='staff'||(UI.role==='unit'&&e.unit===UI.unit));
+function hist(e,action,note){e.hist=e.hist||[];e.hist.push({t:dt(new Date()),who:who(),action,note:note||''})}
+
+/* ===== 필터 ===== */
+const vis=e=>(!UI.fu||e.unit===UI.fu)&&(!UI.ft||e.type===UI.ft)&&(!UI.fs||e.status===UI.fs);
+function dayEvents(day){return S.events.filter(e=>vis(e)&&ds(P(e.start))<=day&&day<=ds(P(e.end))).sort((a,b)=>a.start<b.start?-1:1)}
+
+/* ===== 렌더 ===== */
+const TABS=[['dash','대시보드'],['cal','캘린더'],['appr','승인·충돌'],['res','자원 관리'],['data','데이터']];
+function render(){
+  document.getElementById('role').value=UI.role;
+  document.getElementById('unitWrap').style.display=UI.role==='unit'?'flex':'none';
+  const us=document.getElementById('unitSel');
+  us.innerHTML=S.units.map(u=>`<option ${u===UI.unit?'selected':''}>${esc(u)}</option>`).join('');
+  document.getElementById('tabs').innerHTML=TABS.map(([k,v])=>`<button class="${UI.tab===k?'on':''}" onclick="UI.tab='${k}';render()">${v}</button>`).join('');
+  renderBadges();
+  const m=document.getElementById('main');
+  m.innerHTML=({dash:rDash,cal:rCal,appr:rAppr,res:rRes,data:rData})[UI.tab]();
+}
+function renderBadges(){
+  const pend=S.events.filter(e=>e.status==='승인대기').length;
+  const conf=allConflicts().length;
+  const now=dt(new Date()),lim=dt(addDays(new Date(),3));
+  const soon=S.events.filter(e=>['계획','승인대기','승인'].includes(e.status)&&e.start>=now&&e.start<=lim).length;
+  const b=(cls,n,t,tab)=>`<button class="badge ${cls} ${n?'':'zero'}" onclick="UI.tab='${tab}';render()">${t} ${n}</button>`;
+  document.getElementById('badges').innerHTML=b('w',pend,'승인 대기','appr')+b('r',conf,'충돌','appr')+b('b',soon,'D-3 임박','cal');
+}
+function empty(){return `<div class="card empty">등록된 일정이 없습니다.<br><br><button class="btn" onclick="loadSample()">샘플 데이터 불러오기</button></div>`}
+
+function rDash(){
+  if(!S.events.length)return empty();
+  const now=new Date(),w0=monday(now),w1=addDays(w0,6);
+  const inR=(e,a,b)=>ds(P(e.start))<=ds(b)&&ds(P(e.end))>=ds(a)&&e.status!=='반려';
+  const m0=new Date(now.getFullYear(),now.getMonth(),1),m1=new Date(now.getFullYear(),now.getMonth()+1,0);
+  const wk=S.events.filter(e=>inR(e,w0,w1)).length,mo=S.events.filter(e=>inR(e,m0,m1)).length;
+  const pend=S.events.filter(e=>e.status==='승인대기').length,conf=allConflicts().length;
+  const cnt={};S.units.forEach(u=>cnt[u]=0);S.events.filter(e=>inR(e,m0,m1)).forEach(e=>cnt[e.unit]=(cnt[e.unit]||0)+1);
+  const mx=Math.max(1,...Object.values(cnt));
+  const bars=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([u,n])=>`<div class="bar"><span class="nm">${esc(u)}</span><div class="tr"><div class="fl" style="width:${n/mx*100}%"></div></div><span class="v">${n}</span></div>`).join('');
+  const a=dt(now),b=dt(addDays(now,7));
+  const up=S.events.filter(e=>e.status!=='반려'&&e.end>=a&&e.start<=b).sort((x,y)=>x.start<y.start?-1:1);
+  const cm=conflictMap();
+  const upRows=up.length?`<table><tr><th>일시</th><th>부대</th><th>일정</th><th>상태</th></tr>${up.map(e=>`<tr class="clk" onclick="detail('${e.id}')"><td>${range(e)}</td><td>${esc(e.unit)}</td><td>${cm[e.id]?'⚠ ':''}${esc(e.title)}</td><td><span class="st ${e.status}">${e.status}</span></td></tr>`).join('')}</table>`:'<div class="empty">향후 7일 일정이 없습니다.</div>';
+  return `<div class="grid4">
+   <div class="stat"><div class="n">${wk}</div><div class="l">이번 주 일정</div></div>
+   <div class="stat"><div class="n">${mo}</div><div class="l">이번 달 일정</div></div>
+   <div class="stat ${pend?'warn':''}"><div class="n">${pend}</div><div class="l">미승인(승인 대기)</div></div>
+   <div class="stat ${conf?'warn':''}"><div class="n">${conf}</div><div class="l">충돌 건수</div></div></div>
+   <div class="two"><div class="card"><h2>부대별 일정 밀도 (이번 달)</h2>${bars}</div>
+   <div class="card"><h2>다가오는 7일 일정</h2>${upRows}</div></div>`;
+}
+
+function filterBar(){
+  const o=(arr,v)=>arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+  return `<select onchange="UI.fu=this.value;render()"><option value="">전체 부대</option>${o(S.units,UI.fu)}</select>
+  <select onchange="UI.ft=this.value;render()"><option value="">전체 유형</option>${o(Object.keys(TYPES),UI.ft)}</select>
+  <select onchange="UI.fs=this.value;render()"><option value="">전체 상태</option>${o(['계획','승인대기','승인','반려','완료'],UI.fs)}</select>`;
+}
+function chip(e,cm){
+  return `<div class="chip s-${e.status}" style="border-color:${TYPES[e.type]}" title="${esc(e.title)} · ${esc(e.unit)} · ${e.status}" onclick="event.stopPropagation();detail('${e.id}')">${cm[e.id]?'⚠ ':''}<b>${hm(e.start)}</b> ${esc(e.unit)} ${esc(e.title)}</div>`;
+}
+function rCal(){
+  const c=UI.cur,v=UI.view;
+  let title;
+  if(v==='month')title=`${c.getFullYear()}년 ${c.getMonth()+1}월`;
+  else if(v==='week'){const w=monday(c);title=`${ds(w)} ~ ${ds(addDays(w,6))}`}
+  else title=`${c.getFullYear()}년 ${c.getMonth()+1}월 목록`;
+  const tools=`<div class="tools">
+   <button class="btn sec sm" onclick="nav(-1)">◀</button><span class="title">${title}</span><button class="btn sec sm" onclick="nav(1)">▶</button>
+   <button class="btn sec sm" onclick="UI.cur=new Date();render()">오늘</button>
+   <span class="seg">${[['month','월'],['week','주'],['list','목록']].map(([k,t])=>`<button class="${v===k?'on':''}" onclick="UI.view='${k}';render()">${t}</button>`).join('')}</span>
+   ${filterBar()}<span class="sp" style="flex:1"></span>
+   <button class="btn" ${canCreate()?'':'disabled'} onclick="openForm(null,'${ds(new Date())}')">+ 일정 등록</button>
+   <button class="btn sec" onclick="printWeek()">주간표 인쇄</button>
+   <button class="btn sec" onclick="exportCSV()">CSV</button></div>`;
+  const cm=conflictMap();
+  if(v==='month'){
+    const first=new Date(c.getFullYear(),c.getMonth(),1),st=addDays(first,-((first.getDay()+6)%7));
+    let h=['월','화','수','목','금','토','일'].map(d=>`<div class="dh">${d}</div>`).join('');
+    const today=ds(new Date());
+    for(let i=0;i<42;i++){
+      const d=addDays(st,i),k=ds(d),es=dayEvents(k);
+      h+=`<div class="day ${d.getMonth()!==c.getMonth()?'out':''} ${k===today?'today':''}" onclick="${canCreate()?`openForm(null,'${k}')`:''}"><span class="dn">${d.getDate()}</span>${es.slice(0,3).map(e=>chip(e,cm)).join('')}${es.length>3?`<div class="more">+${es.length-3}건 더보기</div>`:''}</div>`;
+    }
+    return tools+`<div class="month">${h}</div>`+legend();
+  }
+  if(v==='week'){
+    const w=monday(c),today=ds(new Date());
+    let h='';
+    for(let i=0;i<7;i++){const d=addDays(w,i),k=ds(d);
+      h+=`<div class="wcol ${k===today?'today':''}"><div class="hd" onclick="${canCreate()?`openForm(null,'${k}')`:''}">${d.getMonth()+1}/${d.getDate()} (${DOW[d.getDay()]})</div>${dayEvents(k).map(e=>chip(e,cm)).join('')||'<div class="more">일정 없음</div>'}</div>`}
+    return tools+`<div class="week">${h}</div>`+legend();
+  }
+  const m0=ds(new Date(c.getFullYear(),c.getMonth(),1)),m1=ds(new Date(c.getFullYear(),c.getMonth()+1,0));
+  const es=S.events.filter(e=>vis(e)&&ds(P(e.start))<=m1&&ds(P(e.end))>=m0).sort((a,b)=>a.start<b.start?-1:1);
+  return tools+(es.length?`<table><tr><th>일시</th><th>부대</th><th>유형</th><th>일정</th><th>장소·자원</th><th>상태</th></tr>${es.map(e=>`<tr class="clk" onclick="detail('${e.id}')"><td>${range(e)}</td><td>${esc(e.unit)}</td><td>${e.type}</td><td>${cm[e.id]?'⚠ ':''}${esc(e.title)}</td><td>${esc(placeStr(e))}</td><td><span class="st ${e.status}">${e.status}</span></td></tr>`).join('')}</table>`:'<div class="card empty">조건에 맞는 일정이 없습니다.</div>');
+}
+const legend=()=>`<div style="margin-top:10px;font-size:13px;color:var(--mute)">${Object.entries(TYPES).map(([k,c])=>`<span style="border-left:10px solid ${c};padding-left:4px;margin-right:12px">${k}</span>`).join('')} · 빗금 = 승인 전 · ⚠ = 충돌</div>`;
+function nav(n){
+  const c=new Date(UI.cur);
+  if(UI.view==='week')c.setDate(c.getDate()+7*n);else{c.setDate(1);c.setMonth(c.getMonth()+n)}
+  UI.cur=c;render();
+}
+
+function rAppr(){
+  const pend=S.events.filter(e=>e.status==='승인대기').sort((a,b)=>a.start<b.start?-1:1);
+  const cs=allConflicts();
+  const pt=pend.length?`<table><tr><th>일시</th><th>부대</th><th>일정</th><th>처리</th></tr>${pend.map(e=>`<tr><td>${range(e)}</td><td>${esc(e.unit)}</td><td><a href="#" onclick="detail('${e.id}');return false">${esc(e.title)}</a></td><td>${canApprove(e)?`<button class="btn grn sm" onclick="act('${e.id}','approve')">승인</button> <button class="btn red sm" onclick="act('${e.id}','reject')">반려</button>`:'<span class="more">참모만 처리 가능</span>'}</td></tr>`).join('')}</table>`:'<div class="empty">승인 대기 건이 없습니다.</div>';
+  const ct=cs.length?cs.map(c=>`<div class="warnbox">⚠ <b>${conflictText(c)}</b><br>
+   <a href="#" onclick="detail('${c.a.id}');return false">${esc(c.a.unit)} · ${esc(c.a.title)}</a> (${range(c.a)}, ${c.a.status})<br>
+   <a href="#" onclick="detail('${c.b.id}');return false">${esc(c.b.unit)} · ${esc(c.b.title)}</a> (${range(c.b)}, ${c.b.status})</div>`).join(''):'<div class="empty">감지된 충돌이 없습니다.</div>';
+  return `<div class="two"><div class="card"><h2>승인 대기 (${pend.length})</h2>${pt}</div><div class="card"><h2>충돌 목록 (${cs.length})</h2>${ct}</div></div>`;
+}
+
+function rRes(){
+  const w0=monday(new Date()),a=ds(w0),b=ds(addDays(w0,6));
+  const use=id=>S.events.filter(e=>e.res.includes(id)&&e.status!=='반려'&&ds(P(e.start))<=b&&ds(P(e.end))>=a).length;
+  const add=UI.role==='staff'?`<div class="tools"><input type="text" id="rn" placeholder="새 자원 이름"><select id="rk"><option>장소</option><option>장비</option></select><button class="btn" onclick="addRes()">자원 추가</button></div>`:'<p class="more">자원 추가·삭제는 군단 참모만 할 수 있습니다.</p>';
+  return `<div class="card"><h2>자원 목록 (장소·공용 장비)</h2>${add}${S.resources.length?`<table><tr><th>이름</th><th>구분</th><th>이번 주 사용</th><th></th></tr>${S.resources.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.kind}</td><td>${use(r.id)}건</td><td>${UI.role==='staff'?`<button class="btn red sm" onclick="delRes('${r.id}')">삭제</button>`:''}</td></tr>`).join('')}</table>`:'<div class="empty">자원이 없습니다.</div>'}</div>`;
+}
+function addRes(){
+  const n=document.getElementById('rn').value.trim();if(!n)return toast('자원 이름을 입력하세요.');
+  S.resources.push({id:'r'+Date.now(),name:n,kind:document.getElementById('rk').value});save();render();toast('자원을 추가했습니다.');
+}
+function delRes(id){
+  if(S.events.some(e=>e.res.includes(id)))return toast('일정에 연결된 자원은 삭제할 수 없습니다.');
+  if(!confirm('이 자원을 삭제할까요?'))return;
+  S.resources=S.resources.filter(r=>r.id!==id);save();render();
+}
+
+function rData(){
+  return `<div class="card"><h2>데이터 관리</h2><p>모든 데이터는 이 브라우저(localStorage)에만 저장됩니다. 서버로 전송되지 않습니다.</p>
+  <div class="tools"><button class="btn" onclick="loadSample()">샘플 데이터 불러오기</button>
+  <button class="btn sec" onclick="exportJSON()">JSON 내보내기</button>
+  <button class="btn sec" onclick="document.getElementById('imp').click()">JSON 가져오기</button>
+  <input type="file" id="imp" accept=".json" style="display:none" onchange="importJSON(this)">
+  <button class="btn sec" onclick="exportCSV()">CSV 내보내기</button>
+  <button class="btn red" onclick="resetAll()">전체 초기화</button></div>
+  <p class="more">※ 모든 부대명·장소·인원은 가상(가칭)입니다. 실제 부대·작전 정보는 입력하지 마십시오.</p></div>`;
+}
+
+/* ===== 상세 · 등록/수정 ===== */
+function detail(id){
+  const e=S.events.find(x=>x.id===id);if(!e)return;
+  const cs=allConflicts().filter(c=>c.a.id===id||c.b.id===id);
+  const warn=cs.map(c=>{const o=c.a.id===id?c.b:c.a;return `<div class="warnbox">⚠ ${conflictText(c)}<br>상대 일정: ${esc(o.unit)} · ${esc(o.title)} (${range(o)})</div>`}).join('');
+  const hs=(e.hist||[]).map(h=>`<li>${h.t.replace('T',' ')} · ${esc(h.who)} · <b>${esc(h.action)}</b>${h.note?' — '+esc(h.note):''}</li>`).join('');
+  const r=(l,v)=>`<div class="row"><label>${l}</label><div>${v}</div></div>`;
+  const btn=[];
+  if(canSubmit(e))btn.push(`<button class="btn" onclick="act('${id}','submit')">상신</button>`);
+  if(canApprove(e))btn.push(`<button class="btn grn" onclick="act('${id}','approve')">승인</button><button class="btn red" onclick="act('${id}','reject')">반려</button>`);
+  if(canFinish(e))btn.push(`<button class="btn sec" onclick="act('${id}','finish')">완료 처리</button>`);
+  if(canEdit(e))btn.push(`<button class="btn sec" onclick="openForm('${id}')">수정</button><button class="btn red" onclick="act('${id}','del')">삭제</button>`);
+  btn.push(`<button class="btn sec" onclick="dlg.close()">닫기</button>`);
+  dlg.innerHTML=`<div class="dlg"><h3>${esc(e.title)} <span class="st ${e.status}">${e.status}</span></h3>${warn}
+   ${r('유형',`<span style="border-left:8px solid ${TYPES[e.type]};padding-left:6px">${e.type}</span>`)}${r('주관 부대',esc(e.unit))}${r('일시',range(e))}
+   ${r('장소·자원',esc(placeStr(e)))}${r('참여 인원',e.people+'명')}${r('필요 장비',esc(e.equip)||'-')}${r('비고',esc(e.note)||'-')}
+   ${r('처리 이력',hs?`<ul class="hist">${hs}</ul>`:'-')}<div class="acts">${btn.join('')}</div></div>`;
+  if(!dlg.open)dlg.showModal();
+}
+const dlg=document.getElementById('dlg');
+
+function openForm(id,date){
+  const e=id?S.events.find(x=>x.id===id):null;
+  if(e&&!canEdit(e))return toast('수정 권한이 없습니다.');
+  if(!e&&!canCreate())return toast('지휘관은 열람 전용입니다.');
+  const d=e||{title:'',type:'훈련',unit:UI.role==='unit'?UI.unit:S.units[0],start:`${date}T09:00`,end:`${date}T12:00`,res:[],people:0,equip:'',note:''};
+  const unitLock=UI.role==='unit';
+  dlg.innerHTML=`<div class="dlg"><h3>${e?'일정 수정':'일정 등록'}</h3><div id="fw"></div>
+  <div class="row"><label>제목</label><input type="text" id="f_title" value="${esc(d.title)}" maxlength="60"></div>
+  <div class="row"><label>유형</label><select id="f_type">${Object.keys(TYPES).map(t=>`<option ${t===d.type?'selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="row"><label>주관 부대</label><select id="f_unit" ${unitLock?'disabled':''}>${S.units.map(u=>`<option ${u===d.unit?'selected':''}>${esc(u)}</option>`).join('')}</select></div>
+  <div class="row"><label>시작</label><input type="datetime-local" id="f_start" value="${d.start}"></div>
+  <div class="row"><label>종료</label><input type="datetime-local" id="f_end" value="${d.end}"></div>
+  <div class="row"><label>장소·자원</label><div class="chk">${S.resources.map(r=>`<label><input type="checkbox" name="res" value="${r.id}" ${d.res.includes(r.id)?'checked':''}> ${esc(r.name)}</label>`).join('')||'<span class="more">등록된 자원 없음</span>'}</div></div>
+  <div class="row"><label>참여 인원</label><input type="number" id="f_people" min="0" max="99999" value="${d.people}"></div>
+  <div class="row"><label>필요 장비</label><input type="text" id="f_equip" value="${esc(d.equip)}" maxlength="100"></div>
+  <div class="row"><label>비고</label><textarea id="f_note" rows="2" maxlength="300">${esc(d.note)}</textarea></div>
+  <div class="acts"><button class="btn" onclick="saveEv(${e?`'${id}'`:'null'})">저장</button><button class="btn sec" onclick="dlg.close()">취소</button></div></div>`;
+  if(!dlg.open)dlg.showModal();
+}
+function saveEv(id){
+  const g=i=>document.getElementById(i).value;
+  const d={title:g('f_title').trim(),type:g('f_type'),unit:g('f_unit'),start:g('f_start'),end:g('f_end'),
+    res:[...document.querySelectorAll('input[name=res]:checked')].map(x=>x.value),people:Math.max(0,+g('f_people')||0),equip:g('f_equip').trim(),note:g('f_note').trim()};
+  const err=m=>{document.getElementById('fw').innerHTML=`<div class="warnbox">${m}</div>`};
+  if(!d.title)return err('제목을 입력하세요.');
+  if(!d.start||!d.end)return err('시작·종료 일시를 입력하세요.');
+  if(d.end<=d.start)return err('종료 일시는 시작 일시보다 늦어야 합니다.');
+  const cur=id?S.events.find(x=>x.id===id):null;
+  const tmp={...d,id:id||'new',status:cur?cur.status:'계획'};
+  const cs=S.events.map(o=>conflictBetween(tmp,o)).filter(Boolean);
+  if(cs.length&&!confirm('⚠ 충돌이 감지되었습니다.\n\n'+cs.map(c=>{const o=c.a.id===tmp.id?c.b:c.a;return `· ${o.unit} ${o.title} (${range(o)})\n  ${conflictText(c)}`}).join('\n')+'\n\n그래도 저장할까요?'))return;
+  if(cur){Object.assign(cur,d);hist(cur,'수정')}
+  else{const n={...d,id:'e'+Date.now(),status:'계획',hist:[]};hist(n,'등록');S.events.push(n)}
+  save();dlg.close();render();toast(cs.length?'저장했습니다. (충돌 경고 있음)':'저장했습니다.');
+}
+
+/* ===== 상태 전이 ===== */
+function act(id,a){
+  const e=S.events.find(x=>x.id===id);if(!e)return;
+  if(a==='submit'&&canSubmit(e)){e.status='승인대기';hist(e,'상신');toast('상신했습니다.')}
+  else if(a==='approve'&&canApprove(e)){e.status='승인';hist(e,'승인');toast('승인했습니다.')}
+  else if(a==='reject'&&canApprove(e)){const r=prompt('반려 사유를 입력하세요.');if(r===null)return;if(!r.trim())return toast('반려 사유는 필수입니다.');e.status='반려';hist(e,'반려',r.trim());toast('반려했습니다.')}
+  else if(a==='finish'&&canFinish(e)){e.status='완료';hist(e,'완료 처리')}
+  else if(a==='del'&&canEdit(e)){if(!confirm(`"${e.title}" 일정을 삭제할까요?`))return;S.events=S.events.filter(x=>x.id!==id);toast('삭제했습니다.')}
+  else return toast('권한이 없거나 처리할 수 없는 상태입니다.');
+  save();dlg.close();render();
+}
+function setRole(){
+  UI.role=document.getElementById('role').value;
+  if(UI.role==='unit'&&!UI.unit)UI.unit=S.units[0]||'';
+  if(UI.role==='cmdr')UI.tab='dash';
+  render();
+}
+
+/* ===== 출력 · 내보내기 ===== */
+function printWeek(){
+  const w=monday(UI.cur);let rows='';
+  for(let i=0;i<7;i++){const d=addDays(w,i),k=ds(d),es=dayEvents(k);
+    if(!es.length)rows+=`<tr><td>${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})</td><td colspan="6">-</td></tr>`;
+    es.forEach((e,j)=>rows+=`<tr><td>${j?'':`${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})`}</td><td>${hm(e.start)}~${hm(e.end)}</td><td>${esc(e.unit)}</td><td>${esc(e.title)}</td><td>${e.type}</td><td>${esc(placeStr(e))}</td><td>${e.status}</td></tr>`);
+  }
+  document.getElementById('printArea').innerHTML=`<h2>주간 일정표 (${ds(w)} ~ ${ds(addDays(w,6))})</h2><p style="font-size:11px;margin:0 0 6px">※ 프로토타입 · 가상 데이터</p><table border="1"><tr><th>날짜</th><th>시간</th><th>부대</th><th>일정</th><th>유형</th><th>장소·자원</th><th>상태</th></tr>${rows}</table>`;
+  window.print();
+}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function exportCSV(){
+  const q=s=>`"${String(s??'').replace(/"/g,'""')}"`;
+  const head=['제목','유형','주관부대','시작','종료','장소·자원','인원','필요장비','상태','비고'];
+  const rows=S.events.filter(vis).sort((a,b)=>a.start<b.start?-1:1).map(e=>[e.title,e.type,e.unit,e.start.replace('T',' '),e.end.replace('T',' '),placeStr(e),e.people,e.equip,e.status,e.note].map(q).join(','));
+  download('schedule.csv','﻿'+[head.map(q).join(','),...rows].join('\r\n'),'text/csv');
+}
+function exportJSON(){download('corps-scheduler.json',JSON.stringify(S,null,1),'application/json')}
+function importJSON(inp){
+  const f=inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{const j=JSON.parse(r.result);
+    if(!Array.isArray(j.units)||!Array.isArray(j.resources)||!Array.isArray(j.events))throw 0;
+    j.events.forEach(e=>{e.res=e.res||[];e.hist=e.hist||[]});
+    if(!confirm('현재 데이터를 가져온 데이터로 교체할까요?'))return;
+    S=j;save();UI.unit=S.units[0]||'';render();toast('가져왔습니다.')}catch(x){toast('올바른 형식의 JSON 파일이 아닙니다.')}};
+  r.readAsText(f);inp.value='';
+}
+function resetAll(){if(!confirm('모든 데이터를 삭제할까요?'))return;S={units:[],resources:[],events:[]};save();UI.unit='';render()}
+
+/* ===== 샘플 데이터 (모두 가상) ===== */
+function loadSample(){
+  if(S.events.length&&!confirm('현재 데이터를 샘플로 교체할까요?'))return;
+  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
+  const pick=a=>a[Math.floor(rnd()*a.length)];
+  const units=['군단 참모부','A사단','B사단','C사단','1여단','2여단','군수지원단','통신단'];
+  const R=[['훈련장 가','장소'],['훈련장 나','장소'],['훈련장 다','장소'],['대강당','장소'],['사격장','장소'],['연병장','장소'],['공용 수송차량 A','장비'],['공용 수송차량 B','장비'],['통신장비 세트','장비'],['급양차','장비']];
+  const resources=R.map((r,i)=>({id:'r'+(i+1),name:r[0],kind:r[1]}));
+  const T={훈련:['소부대 전술훈련','야간 전투훈련','사격 훈련','혹한기 적응훈련','기동훈련'],작전지원:['경계작전 지원','재난대응 지원','합동 연락 회의'],행사:['주요 지휘관 회의','체육대회','안전 결의대회'],정비:['차량 정기정비','통신장비 점검','시설 안전점검'],교육:['정신전력 교육','정보보호 교육','응급처치 교육']};
+  const place={훈련:['r1','r2','r3','r5'],작전지원:['r7','r8'],행사:['r4','r6'],정비:['r7','r8','r9'],교육:['r4']};
+  const mon=monday(new Date());let n=0;const events=[];
+  const mk=(title,type,unit,off,h1,h2,res,status,people)=>{const d=addDays(mon,off);return{id:'e'+(++n),title,type,unit,start:`${ds(d)}T${pad(h1)}:00`,end:`${ds(d)}T${pad(h2)}:00`,res,people,equip:'',note:'',status,hist:[{t:dt(new Date()),who:'샘플',action:'등록'}]}};
+  // 의도적 충돌 3건 (자원 2건 + 같은 부대 1건)
+  events.push(mk('야간 전투훈련','훈련','A사단',2,13,18,['r1'],'승인',120),mk('소부대 전술훈련','훈련','B사단',2,15,19,['r1'],'계획',90));
+  events.push(mk('인원 수송','작전지원','1여단',4,9,12,['r7'],'승인',40),mk('물자 수송','작전지원','군수지원단',4,11,15,['r7'],'승인',25));
+  events.push(mk('정신전력 교육','교육','2여단',3,9,11,['r4'],'승인',200),mk('기동훈련','훈련','2여단',3,10,12,['r2'],'계획',150));
+  const free=e=>!events.some(o=>conflictBetween(e,o));
+  const place1=(status,offMin,offMax)=>{
+    for(let t=0;t<300;t++){
+      const type=pick(Object.keys(T)),off=offMin+Math.floor(rnd()*(offMax-offMin+1)),h1=8+Math.floor(rnd()*7),h2=Math.min(18,h1+2+Math.floor(rnd()*5));
+      const res=[pick(place[type])];if(rnd()<.2)res.push(pick(['r9','r10']));
+      const e=mk(pick(T[type]),type,pick(units),off,h1,h2,[...new Set(res)],status,Math.floor(rnd()*180)+10);
+      if(free(e)){events.push(e);return}
+    }
+  };
+  for(let i=0;i<5;i++)place1('승인대기',3,20);
+  for(let i=0;i<29;i++){
+    const off=-10+Math.floor(rnd()*36);
+    const e0=off<0?'완료':pick(['승인','승인','승인','계획']);
+    place1(e0,off,off);
+  }
+  S={units,resources,events};UI.unit=units[0];save();render();toast(`샘플 ${events.length}건을 불러왔습니다.`);
+}
+
+if(S.units.length)UI.unit=S.units[0];
+render();
+</script>
+</body>
+</html>
