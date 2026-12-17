@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>교육생 비행훈련 관리 시스템</title>
+<meta name="claude:search" content="교육생별 비행시간, 과목별 평가 점수, 이수 진도와 미달 경고를 관리하는 비행훈련 관리 웹앱 프로토타입입니다. 대시보드, 교육생 상세, 비행기록 입력, 평가 입력 화면이 있고 브라우저에 저장됩니다. 어두운 군청색 계열의 업무용 관리 화면이며 가상 데이터로 채워져 있습니다.">
+<style>
+:root{--bg:#0f1720;--panel:#17222e;--panel2:#1d2b3a;--line:#2a3a4c;--tx:#e6edf3;--mut:#8da0b3;--ac:#4fa3ff;--ok:#3ecf8e;--warn:#f5b942;--bad:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 -apple-system,"Noto Sans KR","Malgun Gothic",sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+header h1{font-size:17px;margin:0}
+header .sub{color:var(--mut);font-size:12px}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{background:none;border:0;color:var(--mut);padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit}
+nav button.on{background:var(--panel2);color:var(--tx)}
+main{max-width:1180px;margin:0 auto;padding:20px}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.kpi .v{font-size:26px;font-weight:700}
+.kpi .l{color:var(--mut);font-size:12px}
+h2{font-size:15px;margin:0 0 10px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mut);font-weight:500;font-size:12px}
+tr.row{cursor:pointer}
+tr.row:hover{background:var(--panel2)}
+.tbl{overflow-x:auto}
+.bar{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;background:var(--ac)}
+.bar.ok i{background:var(--ok)}.bar.warn i{background:var(--warn)}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;border:1px solid}
+.tag.ok{color:var(--ok);border-color:var(--ok)}.tag.warn{color:var(--warn);border-color:var(--warn)}.tag.bad{color:var(--bad);border-color:var(--bad)}.tag.mut{color:var(--mut);border-color:var(--line)}
+.two{grid-template-columns:2fr 1fr}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.alert{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.alert:last-child{border:0}
+.dot{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:none}
+.bg-bad{background:var(--bad)}.bg-warn{background:var(--warn)}
+button.pri{background:var(--ac);color:#04121f;border:0;padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit;font-weight:600}
+button.sec{background:var(--panel2);color:var(--tx);border:1px solid var(--line);padding:7px 12px;border-radius:6px;cursor:pointer;font:inherit}
+button.del{background:none;border:0;color:var(--mut);cursor:pointer}
+button.del:hover{color:var(--bad)}
+input,select,textarea{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:inherit;width:100%}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:10px}
+.bar-top{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.bar-top select,.bar-top input{width:auto}
+.spacer{flex:1}
+dialog{background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(420px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.frm2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.mut{color:var(--mut)}
+.hbar{display:grid;grid-template-columns:70px 1fr 70px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.note{font-size:12px;color:var(--mut);margin-top:18px;text-align:center}
+.back{margin-bottom:12px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>✈ 교육생 비행훈련 관리 시스템</h1><div class="sub">프로토타입 · 모든 데이터는 가상이며 이 브라우저에만 저장됩니다</div></div>
+  <nav id="nav"></nav>
+</header>
+<main id="app"></main>
+<dialog id="dlg"></dialog>
+
+<script>
+// ---------- 기준 설정 ----------
+const REQ={total:120,야간:20,계기:25};          // 과정 이수 요건(시간)
+const FTYPES=['주간','야간','계기','편대','비상절차'];
+const SUBJECTS=['이착륙','호버링','계기비행','야간비행','편대비행','비상절차','항법','무전교신'];
+const PASS=70;                                  // 합격 점수
+const COURSE_DAYS=140;                          // 과정 기간
+const KEY='aviation-training-v1';
+
+// ---------- 데이터 ----------
+let S=load();
+function load(){
+  try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}
+  return seed();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function uid(){return Math.random().toString(36).slice(2,9)}
+function iso(d){return d.toISOString().slice(0,10)}
+function seed(){
+  let x=7;const r=()=>(x=(x*9301+49297)%233280)/233280;
+  const today=new Date();
+  const names=[['가-01','김민준'],['가-02','이서준'],['가-03','박도현'],['가-04','최하준'],['가-05','정시우'],['가-06','강지호'],['가-07','조현우'],['가-08','윤태양']];
+  const instr=['오 교관','한 교관','신 교관'];
+  const trainees=names.map((n,i)=>({id:'t'+i,no:n[0],name:n[1],instructor:instr[i%3],start:iso(new Date(today-(i<5?70+i*6:50)*864e5)),skill:0.6+r()*0.4}));
+  const flights=[],evals=[];
+  trainees.forEach((t,i)=>{
+    const days=Math.floor((today-new Date(t.start))/864e5);
+    const n=Math.floor(days/3.2*(i===6?0.55:i===3?0.7:1));
+    for(let k=0;k<n;k++){
+      const d=new Date(new Date(t.start).getTime()+k*3.2*864e5);
+      const ft=k%9===8?'야간':k%5===4?'계기':k%7===6?'편대':k%11===10?'비상절차':'주간';
+      flights.push({id:uid(),tid:t.id,date:iso(d),type:ft,hours:+(1+r()*0.9).toFixed(1),instructor:t.instructor,note:''});
+    }
+    const en=Math.floor(days/9);
+    for(let k=0;k<en;k++){
+      const d=new Date(new Date(t.start).getTime()+k*9*864e5);
+      let sc=Math.round(58+t.skill*32+k*1.2+(r()-0.5)*14);
+      if(i===3&&k>=en-2)sc=Math.round(62+r()*6);
+      evals.push({id:uid(),tid:t.id,date:iso(d),subject:SUBJECTS[(k+i)%SUBJECTS.length],score:Math.min(100,sc),comment:''});
+    }
+  });
+  return {trainees,flights,evals,view:'dash',sel:null};
+}
+
+// ---------- 계산 ----------
+const sum=a=>a.reduce((s,v)=>s+v,0);
+function stats(t){
+  const fl=S.flights.filter(f=>f.tid===t.id),ev=S.evals.filter(e=>e.tid===t.id).sort((a,b)=>a.date<b.date?-1:1);
+  const by={};FTYPES.forEach(k=>by[k]=+sum(fl.filter(f=>f.type===k).map(f=>f.hours)).toFixed(1));
+  const total=+sum(fl.map(f=>f.hours)).toFixed(1);
+  const avg=ev.length?sum(ev.map(e=>e.score))/ev.length:0;
+  const recent=ev.slice(-3),ravg=recent.length?sum(recent.map(e=>e.score))/recent.length:0;
+  const days=Math.max(0,Math.floor((Date.now()-new Date(t.start))/864e5));
+  const expected=Math.min(REQ.total,REQ.total*days/COURSE_DAYS);
+  const alerts=[];
+  const fails=ev.filter(e=>e.score<PASS);
+  const lastFail=fails.slice(-1)[0];
+  if(recent.length&&ravg<PASS)alerts.push({lv:'bad',msg:`최근 3회 평가 평균 ${ravg.toFixed(1)}점 — 합격선(${PASS}) 미달, 보충훈련 필요`});
+  else if(lastFail&&ev.slice(-1)[0].id===lastFail.id)alerts.push({lv:'warn',msg:`최근 평가 '${lastFail.subject}' ${lastFail.score}점 — 재평가 필요`});
+  if(total<expected*0.85)alerts.push({lv:'warn',msg:`비행시간 ${total}h — 예상 진도(${expected.toFixed(0)}h)보다 ${(expected-total).toFixed(0)}h 부족`});
+  const remainDays=COURSE_DAYS-days;
+  if(remainDays<40&&by.야간<REQ.야간*0.6)alerts.push({lv:'warn',msg:`야간비행 ${by.야간}/${REQ.야간}h — 잔여 기간 대비 부족`});
+  if(remainDays<40&&by.계기<REQ.계기*0.6)alerts.push({lv:'warn',msg:`계기비행 ${by.계기}/${REQ.계기}h — 잔여 기간 대비 부족`});
+  const status=alerts.some(a=>a.lv==='bad')?'bad':alerts.length?'warn':'ok';
+  return {fl,ev,by,total,avg,ravg,expected,alerts,status,days};
+}
+const stLabel={ok:'정상',warn:'주의',bad:'위험'};
+const fmt=n=>(+n).toFixed(1);
+
+// ---------- 렌더 ----------
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TABS=[['dash','대시보드'],['trainees','교육생'],['flights','비행기록'],['evals','평가']];
+function render(){
+  $('nav').innerHTML=TABS.map(([k,l])=>`<button class="${S.view===k||(S.view==='detail'&&k==='trainees')?'on':''}" data-v="${k}">${l}</button>`).join('');
+  $('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.view=b.dataset.v;S.sel=null;save();render()});
+  const v=S.view;
+  $('app').innerHTML=v==='dash'?dash():v==='trainees'?traineeList():v==='detail'?detail():v==='flights'?flightsView():evalsView();
+  bind();
+}
+function progressBar(val,max,cls=''){const p=Math.min(100,val/max*100);return `<div class="bar ${cls}"><i style="width:${p}%"></i></div>`}
+
+function dash(){
+  const all=S.trainees.map(t=>({t,s:stats(t)}));
+  const cnt=k=>all.filter(a=>a.s.status===k).length;
+  const month=iso(new Date(Date.now()-30*864e5));
+  const mh=sum(S.flights.filter(f=>f.date>=month).map(f=>f.hours));
+  const allAvg=S.evals.length?sum(S.evals.map(e=>e.score))/S.evals.length:0;
+  const alerts=all.flatMap(a=>a.s.alerts.map(x=>({...x,t:a.t}))).sort((a,b)=>a.lv==='bad'?-1:b.lv==='bad'?1:0);
+  const subj=SUBJECTS.map(sb=>{const e=S.evals.filter(x=>x.subject===sb);return {sb,avg:e.length?sum(e.map(x=>x.score))/e.length:0,n:e.length}});
+  return `
+  <div class="grid kpis">
+    <div class="card kpi"><div class="l">교육생</div><div class="v">${S.trainees.length}명</div></div>
+    <div class="card kpi"><div class="l">최근 30일 비행시간</div><div class="v">${fmt(mh)}h</div></div>
+    <div class="card kpi"><div class="l">전체 평균 점수</div><div class="v">${fmt(allAvg)}</div></div>
+    <div class="card kpi"><div class="l">상태 (정상/주의/위험)</div><div class="v"><span style="color:var(--ok)">${cnt('ok')}</span> / <span style="color:var(--warn)">${cnt('warn')}</span> / <span style="color:var(--bad)">${cnt('bad')}</span></div></div>
+  </div>
+  <div class="grid two">
+    <div class="card"><h2>⚠ 조치 필요 항목 (${alerts.length})</h2>
+      ${alerts.length?alerts.map(a=>`<div class="alert"><span class="dot bg-${a.lv}"></span><div><b>${esc(a.t.no)} ${esc(a.t.name)}</b> <span class="mut">· ${esc(a.t.instructor)}</span><br>${esc(a.msg)}</div></div>`).join(''):'<div class="mut">경고 항목이 없습니다.</div>'}
+    </div>
+    <div class="card"><h2>과목별 평균 점수</h2>
+      ${subj.map(s=>`<div class="hbar"><span>${s.sb}</span>${progressBar(s.avg,100,s.avg<PASS?'warn':'ok')}<span style="text-align:right">${s.n?fmt(s.avg):'-'}</span></div>`).join('')}
+      <div class="mut" style="font-size:12px;margin-top:8px">합격선 ${PASS}점 미만은 주황색</div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>교육생 진도 현황</h2>${tableOf(all)}</div>
+  <div class="note">※ 연습용 프로토타입입니다. 실제 운영 시 국방망 내부 서버와 인사·보안 승인 절차가 필요합니다.</div>`;
+}
+function tableOf(all){
+  return `<div class="tbl"><table><thead><tr><th>번호</th><th>성명</th><th>담당 교관</th><th style="width:200px">총 비행시간</th><th>평균</th><th>최근3회</th><th>상태</th></tr></thead><tbody>
+  ${all.map(({t,s})=>`<tr class="row" data-t="${t.id}"><td>${esc(t.no)}</td><td>${esc(t.name)}</td><td>${esc(t.instructor)}</td>
+  <td><div style="display:flex;gap:8px;align-items:center">${progressBar(s.total,REQ.total,s.total<s.expected*0.85?'warn':'ok')}<span style="white-space:nowrap">${fmt(s.total)}/${REQ.total}h</span></div></td>
+  <td>${s.ev.length?fmt(s.avg):'-'}</td><td>${s.ev.length?fmt(s.ravg):'-'}</td><td><span class="tag ${s.status}">${stLabel[s.status]}</span></td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+function traineeList(){
+  const all=S.trainees.map(t=>({t,s:stats(t)}));
+  return `<div class="bar-top"><h2 style="margin:0">교육생 목록</h2><span class="spacer"></span><button class="pri" id="addT">+ 교육생 등록</button></div>
+  <div class="card">${tableOf(all)}</div>`;
+}
+function spark(vals){
+  if(vals.length<2)return '<span class="mut">데이터 부족</span>';
+  const w=300,h=70,mn=40,mx=100;
+  const pts=vals.map((v,i)=>`${(i/(vals.length-1)*w).toFixed(1)},${(h-(v-mn)/(mx-mn)*h).toFixed(1)}`).join(' ');
+  const py=h-(PASS-mn)/(mx-mn)*h;
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="80" preserveAspectRatio="none"><line x1="0" x2="${w}" y1="${py}" y2="${py}" stroke="#f5b942" stroke-dasharray="4 4" stroke-width="1"/><polyline points="${pts}" fill="none" stroke="#4fa3ff" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function detail(){
+  const t=S.trainees.find(x=>x.id===S.sel);if(!t){S.view='trainees';return traineeList()}
+  const s=stats(t);
+  const reqs=[['총 비행',s.total,REQ.total],['야간',s.by.야간,REQ.야간],['계기',s.by.계기,REQ.계기]];
+  const ev=[...s.ev].reverse(),fl=[...s.fl].sort((a,b)=>a.date<b.date?1:-1).slice(0,12);
+  return `<button class="sec back" id="back">← 목록</button>
+  <div class="bar-top"><h2 style="margin:0;font-size:18px">${esc(t.no)} ${esc(t.name)} <span class="tag ${s.status}">${stLabel[s.status]}</span></h2>
+  <span class="mut">담당 ${esc(t.instructor)} · 입교 ${t.start} · ${s.days}일차/${COURSE_DAYS}일</span><span class="spacer"></span>
+  <button class="sec" id="addF" data-t="${t.id}">+ 비행기록</button><button class="pri" id="addE" data-t="${t.id}">+ 평가입력</button></div>
+  ${s.alerts.length?`<div class="card" style="margin-bottom:14px">${s.alerts.map(a=>`<div class="alert"><span class="dot bg-${a.lv}"></span><div>${esc(a.msg)}</div></div>`).join('')}</div>`:''}
+  <div class="grid two">
+    <div class="card"><h2>이수 요건 진행</h2>
+      ${reqs.map(([l,v,m])=>`<div class="hbar"><span>${l}</span>${progressBar(v,m,v>=m?'ok':'')}<span style="text-align:right">${fmt(v)}/${m}h</span></div>`).join('')}
+      <div class="mut" style="font-size:12px;margin:10px 0 4px">유형별 비행시간</div>
+      ${FTYPES.map(k=>`<div class="hbar"><span>${k}</span>${progressBar(s.by[k],Math.max(30,...Object.values(s.by)))}<span style="text-align:right">${fmt(s.by[k])}h</span></div>`).join('')}
+    </div>
+    <div class="card"><h2>평가 점수 추이</h2>${spark(s.ev.map(e=>e.score))}<div class="mut" style="font-size:12px">점선 = 합격선 ${PASS} · 평균 ${s.ev.length?fmt(s.avg):'-'}</div></div>
+  </div>
+  <div class="grid two" style="margin-top:14px">
+    <div class="card"><h2>최근 비행기록</h2>${flTable(fl,false)}</div>
+    <div class="card"><h2>평가 이력</h2>${evTable(ev.slice(0,12),false)}</div>
+  </div>`;
+}
+function flTable(list,showName){
+  if(!list.length)return '<div class="mut">기록이 없습니다.</div>';
+  return `<div class="tbl"><table><thead><tr><th>일자</th>${showName?'<th>교육생</th>':''}<th>유형</th><th>시간</th><th>교관</th><th></th></tr></thead><tbody>
+  ${list.map(f=>{const t=S.trainees.find(x=>x.id===f.tid)||{};return `<tr><td>${f.date}</td>${showName?`<td>${esc(t.no)} ${esc(t.name)}</td>`:''}<td>${f.type}</td><td>${fmt(f.hours)}h</td><td>${esc(f.instructor)}</td><td><button class="del" data-delf="${f.id}" title="삭제">✕</button></td></tr>`}).join('')}</tbody></table></div>`;
+}
+function evTable(list,showName){
+  if(!list.length)return '<div class="mut">평가가 없습니다.</div>';
+  return `<div class="tbl"><table><thead><tr><th>일자</th>${showName?'<th>교육생</th>':''}<th>과목</th><th>점수</th><th></th></tr></thead><tbody>
+  ${list.map(e=>{const t=S.trainees.find(x=>x.id===e.tid)||{};return `<tr><td>${e.date}</td>${showName?`<td>${esc(t.no)} ${esc(t.name)}</td>`:''}<td>${esc(e.subject)}</td><td><span class="tag ${e.score<PASS?'bad':e.score>=85?'ok':'mut'}">${e.score}</span></td><td><button class="del" data-dele="${e.id}" title="삭제">✕</button></td></tr>`}).join('')}</tbody></table></div>`;
+}
+let fT='',fX='';
+function opts(sel){return `<option value="">전체 교육생</option>`+S.trainees.map(t=>`<option value="${t.id}" ${sel===t.id?'selected':''}>${esc(t.no)} ${esc(t.name)}</option>`).join('')}
+function flightsView(){
+  let l=S.flights.filter(f=>(!fT||f.tid===fT)&&(!fX||f.type===fX)).sort((a,b)=>a.date<b.date?1:-1);
+  const tot=sum(l.map(f=>f.hours));
+  return `<div class="bar-top"><h2 style="margin:0">비행기록</h2><select id="fT">${opts(fT)}</select>
+  <select id="fX"><option value="">전체 유형</option>${FTYPES.map(k=>`<option ${fX===k?'selected':''}>${k}</option>`).join('')}</select>
+  <span class="mut">${l.length}건 · ${fmt(tot)}h</span><span class="spacer"></span><button class="pri" id="addF">+ 비행기록 입력</button></div>
+  <div class="card">${flTable(l.slice(0,100),true)}${l.length>100?'<div class="mut" style="margin-top:8px">최근 100건만 표시</div>':''}</div>`;
+}
+let eT='';
+function evalsView(){
+  let l=S.evals.filter(e=>!eT||e.tid===eT).sort((a,b)=>a.date<b.date?1:-1);
+  return `<div class="bar-top"><h2 style="margin:0">평가</h2><select id="eT">${opts(eT)}</select>
+  <span class="mut">${l.length}건 · 미달 ${l.filter(e=>e.score<PASS).length}건</span><span class="spacer"></span><button class="pri" id="addE">+ 평가 입력</button></div>
+  <div class="card">${evTable(l.slice(0,100),true)}</div>`;
+}
+
+// ---------- 이벤트 ----------
+function bind(){
+  document.querySelectorAll('tr.row').forEach(r=>r.onclick=()=>{S.sel=r.dataset.t;S.view='detail';save();render();scrollTo(0,0)});
+  const g=id=>$(id);
+  if(g('back'))g('back').onclick=()=>{S.view='trainees';render()};
+  if(g('addT'))g('addT').onclick=()=>formT();
+  if(g('addF'))g('addF').onclick=e=>formF(e.currentTarget.dataset.t||fT);
+  if(g('addE'))g('addE').onclick=e=>formE(e.currentTarget.dataset.t||eT);
+  if(g('fT'))g('fT').onchange=e=>{fT=e.target.value;render()};
+  if(g('fX'))g('fX').onchange=e=>{fX=e.target.value;render()};
+  if(g('eT'))g('eT').onchange=e=>{eT=e.target.value;render()};
+  document.querySelectorAll('[data-delf]').forEach(b=>b.onclick=()=>{if(!confirmDel())return;S.flights=S.flights.filter(f=>f.id!==b.dataset.delf);save();render()});
+  document.querySelectorAll('[data-dele]').forEach(b=>b.onclick=()=>{if(!confirmDel())return;S.evals=S.evals.filter(f=>f.id!==b.dataset.dele);save();render()});
+}
+function confirmDel(){return true}   // 샌드박스에서 confirm 불가 → 즉시 삭제
+function today(){return iso(new Date())}
+function dialog(title,body,onOk){
+  const d=$('dlg');
+  d.innerHTML=`<form method="dialog" id="f"><h2>${title}</h2>${body}<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button type="button" class="sec" id="cx">취소</button><button class="pri" type="submit">저장</button></div></form>`;
+  d.showModal();
+  $('cx').onclick=()=>d.close();
+  $('f').onsubmit=ev=>{ev.preventDefault();onOk(new FormData(ev.target));d.close();save();render()};
+}
+const tOpts=sel=>S.trainees.map(t=>`<option value="${t.id}" ${sel===t.id?'selected':''}>${esc(t.no)} ${esc(t.name)}</option>`).join('');
+function formT(){
+  dialog('교육생 등록',`<label>번호<input name="no" required placeholder="예: 가-09"></label><label>성명(가명 사용)<input name="name" required></label>
+  <div class="frm2"><label>담당 교관<input name="ins" required value="오 교관"></label><label>입교일<input type="date" name="start" value="${today()}" required></label></div>`,
+  f=>S.trainees.push({id:'t'+uid(),no:f.get('no'),name:f.get('name'),instructor:f.get('ins'),start:f.get('start'),skill:0.8}));
+}
+function formF(sel){
+  dialog('비행기록 입력',`<label>교육생<select name="tid">${tOpts(sel)}</select></label>
+  <div class="frm2"><label>일자<input type="date" name="date" value="${today()}" required></label><label>유형<select name="type">${FTYPES.map(k=>`<option>${k}</option>`).join('')}</select></label>
+  <label>비행시간(h)<input type="number" step="0.1" min="0.1" max="8" name="h" value="1.2" required></label><label>교관<input name="ins" value="${esc((S.trainees.find(t=>t.id===sel)||S.trainees[0]).instructor)}" required></label></div>`,
+  f=>S.flights.push({id:uid(),tid:f.get('tid'),date:f.get('date'),type:f.get('type'),hours:+f.get('h'),instructor:f.get('ins'),note:''}));
+}
+function formE(sel){
+  dialog('평가 입력',`<label>교육생<select name="tid">${tOpts(sel)}</select></label>
+  <div class="frm2"><label>일자<input type="date" name="date" value="${today()}" required></label><label>과목<select name="sub">${SUBJECTS.map(k=>`<option>${k}</option>`).join('')}</select></label></div>
+  <label>점수 (0~100, 합격선 ${PASS})<input type="number" min="0" max="100" name="score" required></label>`,
+  f=>S.evals.push({id:uid(),tid:f.get('tid'),date:f.get('date'),subject:f.get('sub'),score:+f.get('score'),comment:''}));
+}
+render();
+</script>
+</body>
+</html>
